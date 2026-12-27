@@ -1,11 +1,31 @@
+{{- $tour := eq .Section "tour" -}}
 <!doctype html>
-<html lang="ko" data-theme="ink"{{ if .IsHome }} data-story-intro="true"{{ end }}>
+<html lang="ko" data-theme="ink"{{ if $tour }} data-story-intro="true"{{ end }}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{ if .IsHome }}
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#030303">
+  {{ else }}
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#141413">
-  <script>try{const t=localStorage.getItem('alcedo-theme');if(t==='paper')document.documentElement.dataset.theme=t}catch{}addEventListener('pagereveal',e=>{const v=e.viewTransition;if(v)for(const p of[v.ready,v.finished,v.updateCallbackDone])p&&p.catch(()=>{})})</script>
+  <meta name="theme-color" content="#101010">
+  <script>try{const t=localStorage.getItem('alcedo-theme');if(t==='paper')document.documentElement.dataset.theme=t}catch{}</script>
+  {{ end }}
+  {{/* Advertise participation before any deferred or page-specific resource loads. */}}
+  <style>@view-transition { navigation: auto; }</style>
+  <script>
+    // A second navigation can interrupt either half of a transition.
+    for (const eventName of ['pageswap', 'pagereveal']) {
+      addEventListener(eventName, event => {
+        const transition = event.viewTransition;
+        if (!transition) return;
+        for (const p of [transition.ready, transition.finished, transition.updateCallbackDone]) {
+          if (p) p.catch(() => {});
+        }
+      });
+    }
+  </script>
   <title>{{ if not .IsHome }}{{ .Title }} · {{ end }}{{ site.Title }}</title>
   {{ $description := .Params.summary | default .Description | default site.Params.description }}
   <meta name="description" content="{{ $description }}">
@@ -21,13 +41,22 @@
   <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "index.xml" | relURL }}">
   <link rel="preload" href="{{ "fonts/instrument-italic.ttf" | relURL }}" as="font" type="font/ttf" crossorigin>
+  {{ if .IsHome }}
+  {{ $mask := (resources.Get "art/kingfisher.png").Resize "1100x jpg q93" | fingerprint }}
+  <link rel="preload" as="image" href="{{ $mask.RelPermalink }}" id="bird-density">
+  <style>:root{--study:url("{{ $mask.RelPermalink }}")}</style>
+  {{ $landingCSS := resources.Get "css/landing.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $landingCSS.RelPermalink }}" integrity="{{ $landingCSS.Data.Integrity }}">
+  {{ $landing := resources.Get "js/landing/index.js" | js.Build (dict "targetPath" "js/landing.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
+  <script type="module" src="{{ $landing.RelPermalink }}" integrity="{{ $landing.Data.Integrity }}"></script>
+  {{ else }}
   {{ $css := slice (resources.Get "css/fonts.css") (resources.Get "css/main.css") (resources.Get "css/reading.css") | resources.Concat "css/site.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   {{ $js := resources.Get "js/main.js" | js.Build (dict "targetPath" "js/main.js" "target" "es2020" "minify" true) | fingerprint }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
   {{ $readerCSS := resources.Get "css/article-reader.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $readerCSS.RelPermalink }}" integrity="{{ $readerCSS.Data.Integrity }}">
-  {{ if .IsHome }}
+  {{ if $tour }}
   {{ $storyCSS := resources.Get "css/experience.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $storyCSS.RelPermalink }}" integrity="{{ $storyCSS.Data.Integrity }}">
   {{ $experience := resources.Get "js/experience.js" | js.Build (dict "targetPath" "js/experience.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
@@ -42,13 +71,18 @@
   {{ $mark := resources.Get "js/kingfisher-mark.js" | js.Build (dict "targetPath" "js/kingfisher-mark.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
   <script type="module" src="{{ $mark.RelPermalink }}" integrity="{{ $mark.Data.Integrity }}"></script>
   {{ end }}
+  {{ end }}
 </head>
-<body{{ if .IsHome }} class="story-home"{{ end }} data-search-index="{{ "index.json" | relURL }}">
+<body{{ if $tour }} class="story-home"{{ end }}{{ if not .IsHome }} data-search-index="{{ "index.json" | relURL }}"{{ end }}>
+  {{ if not .IsHome }}
   <div class="grain" aria-hidden="true"></div>
-  <a class="skip-link" href="{{ if .IsHome }}#lab{{ else }}#main{{ end }}"{{ if .IsHome }} data-scene="1"{{ end }}>본문으로 건너뛰기</a>
-  {{ if .IsHome }}{{ partial "story-header.html" . }}{{ else }}{{ partial "header.html" . }}{{ end }}
+  <a class="skip-link" href="{{ if $tour }}#lab{{ else }}#main{{ end }}"{{ if $tour }} data-scene="1"{{ end }}>본문으로 건너뛰기</a>
+  {{ if $tour }}{{ partial "story-header.html" . }}{{ else }}{{ partial "header.html" . }}{{ end }}
+  {{ end }}
   <main id="main" tabindex="-1">{{ block "main" . }}{{ end }}</main>
-  {{ if not .IsHome }}{{ partial "footer.html" . }}{{ end }}
+  {{ if not .IsHome }}
+  {{ if not $tour }}{{ partial "footer.html" . }}{{ end }}
   {{ partial "search-dialog.html" . }}
+  {{ end }}
 </body>
 </html>

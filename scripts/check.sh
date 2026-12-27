@@ -46,6 +46,8 @@ python3 scripts/verify-site.py \
   --base-url "$base_url" \
   --required-path / \
   --required-path /about/ \
+  --required-path /tour/ \
+  --required-path /search/ \
   --required-path /projects/ \
   --required-path /notes/
 

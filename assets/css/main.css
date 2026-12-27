@@ -1,15 +1,17 @@
 @font-face{font-family:Instrument;src:url('../fonts/instrument-regular.ttf') format('truetype');font-style:normal;font-display:swap}
 @font-face{font-family:Instrument;src:url('../fonts/instrument-italic.ttf') format('truetype');font-style:italic;font-display:swap}
 :root {
-  --bg:#141413; --fg:#e8e6dc; --muted:#a3a199; --accent:#c88169;
-  --line:#373732; --surface:#1b1b18; --faint:#8e8c82; --flash:#4cc4e8;
+  --bg:#101010; --fg:#e7e7e7; --muted:#aaa; --accent:#fff;
+  --line:#353535; --surface:#1c1c1c; --faint:#969696; --flash:#fff;
   --sans:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
   --serif:Instrument,Korean,serif; --korean:Korean,serif;
   --mono:ui-monospace,SFMono-Regular,Consolas,'Courier New',monospace;
   --ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:dark;
 }
-:root[data-theme=paper]{--bg:#eeeadf;--fg:#242420;--muted:#646158;--accent:#995139;--line:#c9c3b6;--surface:#e7e2d6;--faint:#6b665c;--flash:#11769a;color-scheme:light}
+:root[data-theme=paper]{--bg:#f6f6f6;--fg:#242424;--muted:#606060;--accent:#000;--line:#c7c7c7;--surface:#ebebeb;--faint:#696969;--flash:#000;color-scheme:light}
+/* Keep the tour, reader transitions and small footer birds in silver. */
+#story-particles,#reader-particles,[data-kingfisher] canvas{filter:grayscale(1)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:88px;scrollbar-width:thin;scrollbar-color:var(--faint) var(--bg)}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 var(--sans);-webkit-font-smoothing:antialiased}
@@ -86,7 +88,7 @@ body:has(.page-perch) .footer-perch{display:none}
 .search-dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg);padding:26px 28px 18px;width:min(680px,calc(100vw - 32px));max-height:78dvh;overflow:auto;box-shadow:0 40px 120px #0007;margin:11vh auto auto;opacity:0;transform:translateY(-10px) scale(.985);transition:opacity .28s var(--ease),transform .28s var(--ease),overlay .28s allow-discrete,display .28s allow-discrete}
 .search-dialog[open]{opacity:1;transform:none}
 @starting-style{.search-dialog[open]{opacity:0;transform:translateY(-10px) scale(.985)}}
-.search-dialog::backdrop{background:#070706b8;backdrop-filter:blur(6px);opacity:0;transition:opacity .28s,overlay .28s allow-discrete,display .28s allow-discrete}
+.search-dialog::backdrop{background:#070707b8;backdrop-filter:blur(6px);opacity:0;transition:opacity .28s,overlay .28s allow-discrete,display .28s allow-discrete}
 .search-dialog[open]::backdrop{opacity:1}
 @starting-style{.search-dialog[open]::backdrop{opacity:0}}
 body:has(.search-dialog[open]){overflow:hidden}
@@ -111,9 +113,6 @@ body:has(.search-dialog[open]){overflow:hidden}
 .search-hint{display:flex;gap:18px;justify-content:flex-end;margin-top:14px;color:var(--faint);font:10px var(--mono)}
 
 /* Page transitions between static pages (progressive; see baseof and render hooks). */
-/* The opt-in stays unconditional so it never races media evaluation; reduced motion only
-   removes the animation, which makes the swap instant. */
-@view-transition { navigation: auto; }
 ::view-transition-old(root){animation:.22s var(--ease) both page-out}
 ::view-transition-new(root){animation:.42s var(--ease) both page-in}
 ::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--ease)}

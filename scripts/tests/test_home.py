@@ -23,7 +23,7 @@ class Cards(HTMLParser):
             self.links.append(attrs["href"].rstrip("/").split("/")[-1])
 
 
-class HomeSelection(unittest.TestCase):
+class NavigationAndTour(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -31,7 +31,7 @@ class HomeSelection(unittest.TestCase):
         for directory in ("assets", "layouts"):
             shutil.copytree(ROOT / directory, self.site / directory)
         shutil.copy(ROOT / "hugo.toml", self.site)
-        for section in ("notes", "projects", "about"):
+        for section in ("notes", "projects", "about", "search", "tour"):
             root = self.site / "content" / section
             root.mkdir(parents=True)
             (root / "_index.md").write_text(f'+++\ntitle = "{section}"\n+++\n')
@@ -43,14 +43,39 @@ class HomeSelection(unittest.TestCase):
             f'featured = {str(featured).lower()}\n+++\n'
         )
 
-    def cards(self):
+    def build(self):
         subprocess.run(
             [os.getenv("HUGO_BIN", "hugo"), "--source", str(self.site), "--quiet"],
             check=True,
         )
+
+    def cards(self):
+        self.build()
         cards = Cards()
-        cards.feed((self.site / "public" / "index.html").read_text(encoding="utf-8"))
+        cards.feed((self.site / "public" / "tour" / "index.html").read_text(encoding="utf-8"))
         return cards.links
+
+    def test_home_keeps_the_reading_and_tour_views_behind_navigation(self):
+        self.add_record("notes", "sample-note", 1, featured=True)
+        self.build()
+        html = (self.site / "public" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="flight"', html)
+        self.assertIn('<summary aria-controls="destinations">', html)
+        self.assertNotIn("sample-note", html)
+        self.assertNotIn('id="story-particles"', html)
+        self.assertNotIn('id="story-navigation"', html)
+        self.assertNotIn("js/experience.", html)
+        self.assertNotIn("data-search-index", html)
+        self.assertIn("js/landing.", html)
+        tour = (self.site / "public" / "tour" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="story-particles"', tour)
+        self.assertIn("js/experience.", tour)
+        self.assertNotIn("js/landing.", tour)
+        self.assertIn('class="story-brand" href="/homelab-notes/"', tour)
+        menu = html.split('<nav id="destinations"', 1)[1].split("</nav>", 1)[0]
+        for section in ("projects", "notes", "tour", "about", "search"):
+            suffix = "#lab" if section == "tour" else ""
+            self.assertIn(f'href="/homelab-notes/{section}/{suffix}"', menu)
 
     def test_picks_survive_new_publications(self):
         self.add_record("projects", "pick", 1, featured=True)

@@ -8,7 +8,7 @@ const box = element => {
   return { x: r.x, y: r.y, width: r.width, height: r.height };
 };
 
-/** The same reader serves home links and directly opened Hugo notes. */
+/** The same reader serves Tour links and directly opened Hugo notes. */
 export function createArticleReader({ engine, getHomeState, suspendHome = () => {}, restoreHome = () => {}, initialArticle = null }) {
   const standalone = Boolean(initialArticle);
   const root = document.documentElement;
@@ -315,7 +315,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'reader-close';
-    closeButton.textContent = standalone ? '← 노트 목록' : '← 홈으로 돌아가기';
+    closeButton.textContent = standalone ? '← 노트 목록' : '← 투어로 돌아가기';
     closeButton.addEventListener('click', requestClose);
     const signature = document.createElement('span');
     signature.className = 'reader-signature';
@@ -414,7 +414,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     clearTimeout(scrollTimer);
     setPhase('closing');
     closeButton.disabled = true;
-    // Clear the first view back into the home grains, even from a long article.
+    // Clear the first view back into the Tour particles, even from a long article.
     overlay.scrollTop = 0;
     refreshGlyphs();
     animate(0, () => {

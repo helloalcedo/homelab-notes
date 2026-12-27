@@ -7,7 +7,7 @@ import { normalise, searchRecords } from './search.js';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const applyTheme = theme => {
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'ink' ? '#141413' : '#eeeadf';
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
     themeButton.setAttribute('aria-label', theme === 'ink' ? '종이 테마로 변경' : '먹 테마로 변경');
     try { localStorage.setItem('alcedo-theme', theme); } catch { /* Storage may be disabled. */ }
     document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
@@ -41,16 +41,6 @@ import { normalise, searchRecords } from './search.js';
       }
     });
   }
-
-  // A cross-document transition the browser skips (for example when a navigation starts
-  // mid-transition) rejects its promises; settle them so a skipped animation stays silent.
-  const quiet = event => {
-    const transition = event.viewTransition;
-    if (!transition) return;
-    for (const promise of [transition.ready, transition.finished, transition.updateCallbackDone]) promise?.catch(() => {});
-  };
-  addEventListener('pageswap', quiet);
-  addEventListener('pagereveal', quiet);
 
   // Slim header: steps aside while reading down, returns on the way up.
   const siteHeader = document.querySelector('[data-site-header]');
@@ -199,6 +189,7 @@ import { normalise, searchRecords } from './search.js';
       render();
     };
     restoreQuery();
+    if (!field.value && matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true });
     addEventListener('pageshow', event => { if (event.persisted) restoreQuery(); });
     addEventListener('popstate', restoreQuery);
   }
