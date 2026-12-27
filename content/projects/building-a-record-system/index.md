@@ -8,6 +8,10 @@ topics = ["writing", "publishing"]
 category = "projects"
 draft = false
 featured = true
+homeIntro = [
+  "한 달 뒤에도 이 설정을 다시 할 수 있을까요?",
+  "홈랩에서 내린 결정과 그 이유, 직접 확인한 결과를 다시 따라 할 수 있게 정리했습니다."
+]
 result = "백업에서 복원한 파일 195개가 원본과 일치했습니다."
 stack = ["Hugo", "WebGL", "GitHub Actions"]
 role = "개인 프로젝트"

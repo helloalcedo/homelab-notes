@@ -2,6 +2,7 @@
 title = "같은 실험, 두 가지 글쓰기"
 date = 2026-09-24
 summary = "Hugo 기술 문서와 Velog 이야기의 역할을 나누면서 사실은 일치시키는 방법"
+cardSummary = "하나의 실험을 기술 문서와 이야기로 나누어 쓰는 법"
 tags = ["velog", "hugo", "writing"]
 topics = ["writing", "publishing"]
 category = "Publishing"

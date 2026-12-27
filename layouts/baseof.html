@@ -45,7 +45,7 @@
   {{ $mask := (resources.Get "art/kingfisher.png").Resize "1100x jpg q93" | fingerprint }}
   <link rel="preload" as="image" href="{{ $mask.RelPermalink }}" id="bird-density">
   <style>:root{--study:url("{{ $mask.RelPermalink }}")}</style>
-  {{ $landingCSS := resources.Get "css/landing.css" | minify | fingerprint }}
+  {{ $landingCSS := slice (resources.Get "css/fonts.css") (resources.Get "css/landing.css") (resources.Get "css/journal.css") | resources.Concat "css/landing-page.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $landingCSS.RelPermalink }}" integrity="{{ $landingCSS.Data.Integrity }}">
   {{ $landing := resources.Get "js/landing/index.js" | js.Build (dict "targetPath" "js/landing.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
   <script type="module" src="{{ $landing.RelPermalink }}" integrity="{{ $landing.Data.Integrity }}"></script>

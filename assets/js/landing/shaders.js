@@ -56,7 +56,9 @@ void main() {
     float perspective = 1.0 / (1.0 - .065 * p.z / unit);
     xy = bird.xy + center + p.xy * perspective;
     xy.y += unit * .009 * sin(time * 1.68 + .45);
-    xy += vec2(sin(phase + time), cos(phase - time)) * .44;
+    // Subpixel shimmer must not erase the small channels between feathers.
+    float jitter = min(viewport.x, viewport.y) <= 540. ? .32 / ratio : .44;
+    xy += vec2(sin(phase + time), cos(phase - time)) * jitter;
     // The outer barbs settle from a gentle current on entry and loosen
     // again as the navigation takes focus. The head stays in sharp focus.
     float settling = 1. - smoothstep(0., 1., ui.w);

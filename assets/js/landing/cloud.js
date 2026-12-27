@@ -30,10 +30,9 @@ function ellipsoid(x, y, rx, ry, cos, sin) {
   return Math.sqrt(Math.max(0, 1 - u * u - v * v));
 }
 
-function plumage(emit, frame, map, random) {
+function plumage(emit, frame, map, random, count) {
   const { n, cdf, sum } = map;
   const [bx, by, w, h] = frame.bird;
-  const count = Math.round(clamp(w * h * .151 * Math.sqrt(frame.ratio), 9800, 116000));
   const scale = Math.sqrt(w * h / count) * .372;
   let index = 0;
   for (let i = 0; i < count; i++) {
@@ -65,7 +64,8 @@ function plumage(emit, frame, map, random) {
     }
     depth += (random() - .5) * (part ? 24 : 35);
     const size = scale * (.97 + random() * .93);
-    const light = (.35 + value * .51) * (.7 + .58 * random()) * (part === 2 ? .72 : 1);
+    const energy = frame.compact ? .265 + value * .73 : .35 + value * .51;
+    const light = energy * (.7 + .58 * random()) * (part === 2 ? .72 : 1);
     const px = bx + (x - 25) / 1209 * w;
     const py = by + (y - 52) / 1140 * h;
     const iris = Math.hypot(x - 316, y - 837);
@@ -87,7 +87,7 @@ function plumage(emit, frame, map, random) {
       scale * 1.33, .07 + .19 * (.5 + .5 * Math.cos(a * 2 + 1)), random(), 0);
   }
   for (const [dx, dy, r] of [[-.05, -.43, .21], [-.44, -.26, .09]]) {
-    const n = Math.ceil(eyeR * r * 5);
+    const n = Math.ceil(eyeR * r * 5 * (frame.compact ? frame.ratio ** 2 : 1));
     for (let i = 0; i < n; i++) {
       const angle = random() * TAU, offset = Math.sqrt(random()) * r;
       emit(eyeX + (dx + offset * Math.cos(angle)) * eyeR, eyeY + (dy + offset * Math.sin(angle)) * eyeR,
@@ -128,18 +128,25 @@ function pond(emit, frame, random) {
 }
 
 export function buildCloud(canvas, map, controls) {
-  const { width, height } = canvas.getBoundingClientRect();
+  const { width, height, left, top } = canvas.getBoundingClientRect();
   const stage = document.querySelector('.composition');
   const portrait = getComputedStyle(stage).getPropertyValue('--portrait').trim() === '1';
-  const { x, y, width: w, height: h } = stage.getBoundingClientRect();
+  const box = stage.getBoundingClientRect();
+  const x = box.left - left, y = box.top - top, w = box.width, h = box.height;
   const bw = Math.min(w * .865, h * .465);
   const bh = Math.min(h * .438, bw * 1.06);
   const bird = portrait ? [x + (w - bw) * .56, y + h * .825 - bh, bw, bh]
                         : [x + w * .423, y + h * .113, w * .455, h * .693];
   const water = portrait ? [x + w * .456, y + h * .851, Math.min(.61 * w, .36 * h), .152]
                          : [bird[0], y + h * .855, w * .396, .073];
-  const frame = { width, height, bird, water, portrait, ratio: Math.min(2, devicePixelRatio || 1) };
-  let buffer = new Float32Array(12 * 32768);
+  const compact = Math.min(width, height) <= 540;
+  const ratio = Math.min(devicePixelRatio || 1, compact ? 3 : 2);
+  const frame = { width, height, bird, water, portrait, compact, ratio };
+  // Keep each point small in physical pixels, even on a high-density phone.
+  const density = compact ? .16 * ratio ** 2 : .151 * Math.sqrt(ratio);
+  const count = Math.round(clamp(bird[2] * bird[3] * density, 9800, compact ? 128000 : 116000));
+  // Reserve room for the loose flecks, water and lettering alongside the bird.
+  let buffer = new Float32Array(12 * (Math.ceil(count * 1.05) + 21000));
   let offset = 0;
   // One interleaved vertex stream: position + kind, material + phase,
   // and for lettering, a second position and material for the open menu.
@@ -154,9 +161,13 @@ export function buildCloud(canvas, map, controls) {
     buffer[offset++] = tx; buffer[offset++] = ty; buffer[offset++] = ts; buffer[offset++] = tl;
   }
   const random = randomGenerator(43017);
-  if (map) plumage(emit, frame, map, random);
+  if (map) plumage(emit, frame, map, random, count);
   pond(emit, frame, random);
-  writeType(emit, controls);
+  // DOM ink samples are viewport-relative, even when the page is restored
+  // mid-scroll or rotated while the reader is below the cover.
+  writeType((px, py, group, kind, size, light, seed, bend, tx = 0, ty = 0, ts, tl) => {
+    emit(px - left, py - top, group, kind, size, light, seed, bend, tx - left, ty - top, ts, tl);
+  }, controls);
   frame.data = buffer.subarray(0, offset);
   return frame;
 }

@@ -1,29 +1,32 @@
 {{ define "main" }}
-  <canvas id="flight" aria-hidden="true"></canvas>
-  <div class="composition">
-    <h1 class="identity">
-      <span class="name" data-ink="title">Alcedo</span>
-      <span class="caption" data-ink="caption">HOMELAB NOTES</span>
-    </h1>
-    <p class="description">하얀 입자로 이루어진 물총새가 검은 수면 위에 날개를 펼칩니다. 메뉴를 열어 홈랩 프로젝트와 기술 노트를 볼 수 있습니다.</p>
-    <details class="switch">
-      <summary aria-controls="destinations">
-        <span class="show" data-ink="open">MENU</span>
-        <span class="hide" data-ink="close">CLOSE</span>
-        <svg viewBox="0 0 32 24" aria-hidden="true">
-          <path class="show" d="M0 7H32M0 17H32"/>
-          <path class="hide" d="M6 2L26 22M6 22L26 2"/>
-        </svg>
-      </summary>
-    </details>
-    <nav id="destinations" aria-label="주 메뉴">
-      {{ range slice "Projects" "Notes" "Tour" "About" "Search" }}
-        <a class="destination" data-route="{{ lower . }}" href="{{ printf "%s/" (lower .) | relURL }}{{ if eq . "Tour" }}#lab{{ end }}"><span data-ink="link">{{ . }}</span></a>
-      {{ end }}
-      <div class="channels">
-        <a href="{{ site.Params.githubURL }}" rel="me"><span data-ink="channel">GITHUB</span>{{ partial "diagonal-arrow.html" . }}</a>
-        <a href="{{ site.Params.velogURL }}" rel="me"><span data-ink="channel">VELOG</span>{{ partial "diagonal-arrow.html" . }}</a>
-      </div>
-    </nav>
+  <div class="cover">
+    <canvas id="flight" aria-hidden="true"></canvas>
+    <div class="composition">
+      <h1 class="identity">
+        <span class="name" data-ink="title">Alcedo</span>
+        <span class="caption" data-ink="caption">HOMELAB NOTES</span>
+      </h1>
+      <p class="description">하얀 입자로 이루어진 물총새가 검은 수면 위에 날개를 펼칩니다. 아래로 내리면 대표 프로젝트와 최근 노트를 읽을 수 있습니다.</p>
+      <details class="switch">
+        <summary aria-controls="destinations">
+          <span class="show" data-ink="open">MENU</span>
+          <span class="hide" data-ink="close">CLOSE</span>
+          <svg viewBox="0 0 32 24" aria-hidden="true">
+            <path class="show" d="M0 7H32M0 17H32"/>
+            <path class="hide" d="M6 2L26 22M6 22L26 2"/>
+          </svg>
+        </summary>
+      </details>
+      <nav id="destinations" aria-label="주 메뉴">
+        {{ range slice "Projects" "Notes" "Tour" "About" "Search" }}
+          <a class="destination" data-route="{{ lower . }}" href="{{ printf "%s/" (lower .) | relURL }}{{ if eq . "Tour" }}#lab{{ end }}"><span data-ink="link">{{ . }}</span></a>
+        {{ end }}
+        <div class="channels">
+          <a href="{{ site.Params.githubURL }}" rel="me"><span data-ink="channel">GITHUB</span>{{ partial "diagonal-arrow.html" . }}</a>
+          <a href="{{ site.Params.velogURL }}" rel="me"><span data-ink="channel">VELOG</span>{{ partial "diagonal-arrow.html" . }}</a>
+        </div>
+      </nav>
+    </div>
   </div>
+  {{ partial "home-reading.html" . }}
 {{ end }}

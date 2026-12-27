@@ -2,11 +2,12 @@ import { rankMatch, randomGenerator } from '../morph.js';
 
 // Use the actual link boxes for layout. An ink-weighted sample within each cell
 // preserves very thin serifs and the small counter shapes in the navigation.
-function lettering(canvas, node, group, random) {
+export function lettering(canvas, node, group, random) {
   const role = node.dataset.ink;
   const title = role === 'title';
   const menu = role === 'link';
-  const serif = title || menu;
+  const script = role === 'script';
+  const serif = title || menu || script;
   const box = node.getBoundingClientRect();
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const font = serif ? 'italic 128px Instrument, serif' : '500 96px Arial, sans-serif';
@@ -18,7 +19,8 @@ function lettering(canvas, node, group, random) {
   const height = menu ? box.height * (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) / 128 : box.height;
   const left = box.left;
   const top = menu ? box.top + box.height * .83 - height + box.height * metrics.actualBoundingBoxDescent / 128 : box.top;
-  const pitch = title ? Math.max(1.32, width / 167) : menu ? Math.max(1.12, box.height / 36) : Math.min(1.6, Math.max(.7, height / 11));
+  const pitch = script ? Math.max(1.25, Math.min(3.08, height / 27)) :
+    title ? Math.max(1.32, width / 167) : menu ? Math.max(1.12, box.height / 36) : Math.min(1.6, Math.max(.7, height / 11));
   const nx = Math.ceil(width / pitch);
   const ny = Math.ceil(height / pitch);
   const sub = 5;

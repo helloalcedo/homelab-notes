@@ -1,0 +1,45 @@
+{{- $projects := (where site.RegularPages "Section" "projects").ByDate.Reverse -}}
+{{- $featured := first 1 (where $projects "Params.featured" true) | default (first 1 $projects) -}}
+{{- $notes := first 3 (where site.RegularPages "Section" "notes").ByDate.Reverse -}}
+{{- if or $featured $notes }}
+<div id="reading" tabindex="-1">
+  {{ range $featured }}
+  <section class="feature" aria-labelledby="project-heading">
+    <h2 id="project-heading" data-ink="script" lang="en">Project</h2>
+    <canvas class="feather" aria-hidden="true"></canvas>
+    <a class="feature-link" href="{{ .RelPermalink }}" aria-labelledby="project-title project-action">
+      <h3 id="project-title">{{ .Title }}</h3>
+      {{ range .Params.homeIntro | default (slice .Params.summary) }}{{ with . }}<p>{{ . }}</p>{{ end }}{{ end }}
+      <span id="project-action" class="read-link">프로젝트 읽기{{ partial "particle-arrow.html" "right" }}</span>
+    </a>
+  </section>
+  {{ end }}
+  {{ with $notes }}
+  <section class="recent" aria-labelledby="notes-heading">
+    <div class="reading-line">
+      <h2 id="notes-heading" data-ink="script" lang="en">Notes</h2>
+      <a class="read-link" href="{{ "notes/" | relURL }}">노트 전체 보기{{ partial "particle-arrow.html" "right" }}</a>
+    </div>
+    <ol role="list">
+      {{ range . }}
+      <li>
+        <a class="reading-note" href="{{ .RelPermalink }}">
+          <span class="number" data-ink="script" aria-hidden="true">{{ printf "%02d" (partial "record-number.html" .) }}</span>
+          <div class="note-copy">
+            <h3>{{ .Title }}</h3>
+            {{ with .Params.cardSummary | default .Params.summary }}<p>{{ . }}</p>{{ end }}
+          </div>
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+          {{ partial "particle-arrow.html" "diagonal" }}
+        </a>
+      </li>
+      {{ end }}
+    </ol>
+  </section>
+  {{ end }}
+  <footer class="reading-line">
+    <span data-ink="script" aria-hidden="true">Alcedo</span>
+    <a class="read-link" href="#main">맨 위로{{ partial "particle-arrow.html" "up" }}</a>
+  </footer>
+</div>
+{{ end -}}

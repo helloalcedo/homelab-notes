@@ -1,7 +1,9 @@
 import { buildCloud, densityMap } from './cloud.js';
+import { drawJournal } from './journal.js';
 import { createRenderer, stillRenderer } from './renderer.js';
 
 const root = document.documentElement;
+const cover = document.querySelector('.cover');
 let canvas = document.querySelector('#flight');
 const menu = document.querySelector('.switch');
 const controls = [...document.querySelectorAll('summary, #destinations a')];
@@ -14,13 +16,14 @@ const state = {
   time: 0, menu: Number(menu.open), cursor: [...pointer], pulse: [0, 0, 4],
   hover: -1, amount: 0, focus: false, arrival: motion.matches ? 1 : 0, strength: 0,
 };
+let visible = true;
 let mask, renderer, pending = 0, last = 0, awakeUntil = 0, sizeTimer, idleTimer;
 const animated = () => renderer?.mode === 'webgl' && !motion.matches;
 const settle = (value, target, speed) => Math.abs(value - target) < .0005 ? target : value + (target - value) * speed;
 
 function tick(now) {
   pending = 0;
-  if (!renderer || document.hidden) return;
+  if (!renderer || document.hidden || !visible) return;
   const dt = Math.max(0, Math.min(.085, (now - last) / 1000));
   last = now;
   if (animated()) {
@@ -50,7 +53,7 @@ function tick(now) {
 }
 
 function wake(duration = 4800) {
-  if (document.hidden || !renderer) return;
+  if (document.hidden || !visible || !renderer) return;
   const now = performance.now();
   awakeUntil = Math.max(awakeUntil, now + duration);
   if (!pending) {
@@ -92,7 +95,7 @@ document.addEventListener('keydown', event => {
     location.assign(search.href);
     return;
   }
-  if (!menu.open || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  if (!menu.open || !cover.contains(document.activeElement) || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
   event.preventDefault();
   const i = links.indexOf(document.activeElement);
   const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 :
@@ -105,30 +108,34 @@ controls.forEach(control => {
   control.addEventListener('pointerenter', () => { if (!state.focus) highlight(control); });
   control.addEventListener('pointerleave', () => { if (!state.focus) highlight(null); });
 });
-document.addEventListener('click', event => {
-  if (menu.open && !event.target.closest('summary, nav')) closeMenu();
+document.addEventListener('focusin', event => {
+  if (!cover.contains(event.target)) menu.open = false;
 });
 
 function track(event) {
-  if (!animated() || menu.open || event.target.closest('summary, nav')) return;
-  const { clientX: x, clientY: y } = event;
-  pointer[0] = x;
-  pointer[1] = y;
-  pointer[2] = 2 * x / innerWidth - 1;
-  pointer[3] = 2 * y / innerHeight - 1;
+  const rect = cover.getBoundingClientRect();
+  pointer[0] = event.clientX - rect.left;
+  pointer[1] = event.clientY - rect.top;
+  pointer[2] = 2 * pointer[0] / rect.width - 1;
+  pointer[3] = 2 * pointer[1] / rect.height - 1;
   clearTimeout(idleTimer);
   idleTimer = setTimeout(resetPointer, 1200);
   wake();
 }
-document.addEventListener('pointermove', track, { passive: true });
-document.addEventListener('pointerdown', event => {
-  if (!animated() || menu.open || event.target.closest('summary, nav')) return;
+cover.addEventListener('pointermove', event => {
+  if (!animated() || menu.open || event.pointerType === 'touch' || event.target.closest('summary, nav')) return;
   track(event);
-  state.pulse = [event.clientX, event.clientY, 0];
 }, { passive: true });
-document.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') resetPointer(); });
-document.addEventListener('pointercancel', resetPointer);
-root.addEventListener('pointerleave', resetPointer);
+// Only taps and clicks launch a wave. A swipe belongs to native scrolling.
+cover.addEventListener('click', event => {
+  if (event.target.closest('summary, nav')) return;
+  if (menu.open) return closeMenu();
+  if (!animated()) return;
+  track(event);
+  state.pulse = [pointer[0], pointer[1], 0];
+  if (event.pointerType === 'touch') resetPointer();
+});
+cover.addEventListener('pointerleave', resetPointer);
 addEventListener('blur', resetPointer);
 
 function suspend() {
@@ -183,7 +190,18 @@ new ResizeObserver(() => {
   if (!renderer) return;
   clearTimeout(sizeTimer);
   sizeTimer = setTimeout(layout, 90);
-}).observe(document.querySelector('main'));
+}).observe(cover);
+new IntersectionObserver(([entry]) => {
+  // Shared edges count as intersecting even when the whole cover is above
+  // the viewport, including direct visits to #reading.
+  visible = entry.intersectionRatio >= .001;
+  if (visible) return wake();
+  suspend();
+  menu.open = false;
+  state.menu = 0;
+  state.pulse[2] = 4;
+  resetPointer();
+}, { threshold: .001 }).observe(cover);
 document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
 addEventListener('pageshow', () => wake());
 addEventListener('pagehide', suspend);
@@ -196,5 +214,5 @@ if (['#lab', '#work', '#notes', '#stories', '#explore', '#intro'].includes(locat
   start().catch(error => {
     console.warn('Particle rendering fallback', error);
     fallback();
-  });
+  }).finally(() => requestAnimationFrame(drawJournal));
 }

@@ -19,13 +19,13 @@
   background: var(--paper);
   color: var(--light);
 }
-@supports (height: 1dvh) {
-  :root { --unit: min(1vw, 1.7769dvh); }
+@supports (height: 1svh) {
+  :root { --unit: min(1vw, 1.7769svh); }
 }
 * { box-sizing: border-box; }
 body, h1 { margin: 0; }
-main { position: relative; height: 100vh; height: 100dvh; min-height: 300px; overflow: hidden; }
-#flight { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pinch-zoom; pointer-events: none; }
+.cover { position: relative; contain: layout paint; height: 100vh; height: 100svh; min-height: 300px; overflow: hidden; }
+#flight { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .composition {
   --portrait: 0;
   position: absolute;
@@ -49,7 +49,7 @@ a:focus-visible, summary:focus-visible { outline: 1px dashed currentColor; outli
 .switch {
   position: fixed; z-index: 2;
   top: max(0px, calc(6vh - 26px));
-  top: max(0px, calc(6dvh - 26px), env(safe-area-inset-top));
+  top: max(0px, calc(6svh - 26px), env(safe-area-inset-top));
   right: max(2.4vw, 22px, env(safe-area-inset-right));
 }
 summary {
@@ -83,33 +83,33 @@ summary .hide { width: 4.25em; }
    Visibility and focus still belong to the real HTML controls. */
 html[data-flight] .composition { color: transparent; }
 html[data-flight] .identity { user-select: none; }
-html[data-flight] a:focus-visible, html[data-flight] summary:focus-visible { outline: none; }
-html:not([data-flight]) a:hover { text-decoration: underline; text-underline-offset: .18em; }
+html[data-flight] .composition :is(a, summary):focus-visible { outline: none; }
+html:not([data-flight]) .composition a:hover { text-decoration: underline; text-underline-offset: .18em; }
 @media (max-aspect-ratio: 9/10) {
   .composition { --portrait: 1; width: 100%; height: 100%; }
   .name {
     top: 21.8%; left: 50%; transform: translate(-50%,-50%);
     width: 64vw; height: 19.2vw; font-size: 25vw;
-    width: min(64vw, 36dvh); height: min(19.2vw, 10.8dvh);
-    font-size: min(25vw, 14dvh);
+    width: min(64vw, 36svh); height: min(19.2vw, 10.8svh);
+    font-size: min(25vw, 14svh);
   }
   .caption {
     left: 50%; top: 30%; width: 53vw;
-    top: max(28.8%, calc(21.8% + min(9.6vw, 5.4dvh) + 17px)); width: min(53vw, 32dvh); height: clamp(9px, 2vw, 17px);
+    top: max(28.8%, calc(21.8% + min(9.6vw, 5.4svh) + 17px)); width: min(53vw, 32svh); height: clamp(9px, 2vw, 17px);
     font-size: clamp(10px, 2.5vw, 18px); letter-spacing: .58em;
   }
-  .switch { top: max(8px, calc(4.6dvh - 26px), env(safe-area-inset-top)); right: max(5vw, 18px); }
+  .switch { top: max(8px, calc(4.6svh - 26px), env(safe-area-inset-top)); right: max(5vw, 18px); }
   summary { font-size: clamp(14px, 3.3vw, 27px); }
-  #destinations { top: 48%; transform: translateY(-50%); font-size: min(15vw, 8.5vh); font-size: min(15vw, 8.5dvh); }
-  .destination { height: 1.3em; height: max(44px, min(19.5vw, 11dvh)); }
-  .channels { margin-top: 3dvh; gap: 28px; font-size: clamp(12px, 2.75vw, 17px); }
+  #destinations { top: 48%; transform: translateY(-50%); font-size: min(15vw, 8.5vh); font-size: min(15vw, 8.5svh); }
+  .destination { height: 1.3em; height: max(44px, min(19.5vw, 11svh)); }
+  .channels { margin-top: 3svh; gap: 28px; font-size: clamp(12px, 2.75vw, 17px); }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 9/10) {
   .switch { right: max(16px, env(safe-area-inset-right)); }
   summary { min-height: 44px; font-size: 13px; }
   #destinations { top: 9%; }
   .destination { height: max(34px, calc(6.2 * var(--unit))); }
-  .channels { font-size: 11px; gap: 15px; height: 36px; margin-top: 1dvh; }
+  .channels { font-size: 11px; gap: 15px; height: 36px; margin-top: 1svh; }
   .channels a { height: 36px; letter-spacing: .2em; }
   .caption { height: 8px; width: max(23%, 120px); top: 61%; font-size: 9px; letter-spacing: .32em; }
 }
@@ -125,7 +125,7 @@ html:not([data-flight]) .composition::before {
 html:not([data-flight]) .composition:has(.switch[open])::before { opacity: .15; }
 @media (max-aspect-ratio: 9/10) {
   html:not([data-flight]) .composition::before {
-    left: 50%; top: 60.7%; width: min(90vw, 48dvh); height: min(98vw, 49dvh);
+    left: 50%; top: 60.7%; width: min(90vw, 48svh); height: min(98vw, 49svh);
     transform: translate(-50%, -50%);
   }
 }
