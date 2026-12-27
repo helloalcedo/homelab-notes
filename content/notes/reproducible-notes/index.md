@@ -2,6 +2,8 @@
 title = "재현 가능한 기술 기록의 구조"
 date = 2026-09-24
 summary = "명령어 모음을 재현 가능한 작업 기록으로 바꾸는 최소 구성"
+cardSummary = "명령어에 조건과 성공 기준을 붙이는 법"
+featured = true
 tags = ["documentation", "reproducibility", "homelab"]
 topics = ["writing", "learning"]
 category = "Writing"

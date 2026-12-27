@@ -146,7 +146,8 @@ export class ParticleExperience {
     const canvasRect = this.canvas.getBoundingClientRect();
     const width = Math.max(1, canvasRect.width || innerWidth);
     const height = Math.max(1, canvasRect.height || innerHeight);
-    const mobile = width <= 700;
+    // Short phones in landscape use the two-column chapter layout.
+    const mobile = width < 480 || (width <= 700 && height > 500);
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const breakpointChanged = !this.count || mobile !== this.mobile;
     this.width = width;

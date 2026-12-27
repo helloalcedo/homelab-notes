@@ -1,3 +1,5 @@
+import { normalise, searchRecords } from './search.js';
+
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -83,10 +85,9 @@
     }
     return indexPromise;
   };
-  const normalise = value => String(value || '').normalize('NFKC').toLocaleLowerCase();
   /** Append text to a node, wrapping every occurrence of the query words in <mark>. */
   const highlight = (element, text, words) => {
-    const source = String(text || '');
+    const source = String(text || '').normalize('NFKC');
     const lower = normalise(source);
     const ranges = [];
     for (const word of words) {
@@ -127,13 +128,9 @@
       try {
         const records = await loadIndex();
         if (current !== revision) return;
-        const words = normalise(query).split(/\s+/).filter(Boolean);
-        const matches = records.filter(record => {
-          const haystack = normalise([record.title, record.summary, record.content, ...(record.tags || [])].join(' '));
-          return words.every(word => haystack.includes(word));
-        }).sort((a,b) => Number(normalise(b.title).includes(normalise(query))) - Number(normalise(a.title).includes(normalise(query))));
+        const { words, matches } = searchRecords(records, query);
         status.textContent = matches.length ? `“${query}”에 관한 기록 ${matches.length}개` : `“${query}”에 관한 기록이 없습니다. 다른 검색어를 입력해 보세요.`;
-        for (const record of matches.slice(0,30)) {
+        for (const { record, description } of matches.slice(0, 30)) {
           const url = new URL(record.url, location.href);
           if (url.origin !== location.origin) continue;
           const li = document.createElement('li');
@@ -141,15 +138,25 @@
           link.href = url.href;
           const section = document.createElement('span'); section.textContent = record.section;
           const title = document.createElement('strong'); highlight(title, record.title, words);
-          const description = document.createElement('p'); highlight(description, record.summary, words);
-          link.append(section,title,description); li.append(link); list.append(li);
+          const preview = document.createElement('p'); highlight(preview, description, words);
+          link.append(section, title, preview); li.append(link); list.append(li);
         }
       } catch {
         if (current === revision) status.textContent = '검색 자료를 불러오지 못했습니다. 다시 입력하거나 Projects·Notes 목록을 이용해 주세요.';
       }
     };
-    field.addEventListener('input',render);
-    field.addEventListener('keydown',event => {
+    field.addEventListener('input', () => {
+      if (container.matches('[data-search-page]')) {
+        const url = new URL(location.href);
+        const query = field.value.trim();
+        if (query) url.searchParams.set('q', query);
+        else url.searchParams.delete('q');
+        if (url.href !== location.href) history.replaceState(history.state, '', url);
+      }
+      render();
+    });
+    field.addEventListener('keydown', event => {
+      if (event.isComposing) return;
       if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a')?.focus(); }
       if (event.key === 'Enter') { event.preventDefault(); list.querySelector('a')?.click(); }
     });
@@ -186,8 +193,14 @@
   const searchPage = document.querySelector('[data-search-page]');
   if (searchPage) {
     const render = bindSearch(searchPage);
-    const query = new URLSearchParams(location.search).get('q');
-    if (query) { searchPage.querySelector('[data-search-input]').value = query; render(); }
+    const field = searchPage.querySelector('[data-search-input]');
+    const restoreQuery = () => {
+      field.value = new URLSearchParams(location.search).get('q') || '';
+      render();
+    };
+    restoreQuery();
+    addEventListener('pageshow', event => { if (event.persisted) restoreQuery(); });
+    addEventListener('popstate', restoreQuery);
   }
 
   /** Reading progress and the current table-of-contents entry for one article view. */
@@ -222,6 +235,9 @@
   }
 
   function enhanceArticle(container) {
+    if (matchMedia('(max-width: 720px)').matches) {
+      container.querySelectorAll('.toc details').forEach(details => { details.open = false; });
+    }
     container.querySelectorAll('.prose table').forEach(table => {
       if (table.closest('.table-scroll')) return;
       const wrapper = document.createElement('div'); wrapper.className = 'table-scroll';

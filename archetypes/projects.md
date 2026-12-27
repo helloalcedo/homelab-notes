@@ -7,6 +7,7 @@ topics = []
 category = "projects"
 draft = true
 featured = false
+result = ""
 stack = []
 role = "개인 프로젝트"
 period = ""

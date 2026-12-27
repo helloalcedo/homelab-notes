@@ -27,7 +27,7 @@ const rect = selector => {
   const box = element.getBoundingClientRect();
   return { x: box.x, y: box.y, width: box.width, height: box.height };
 };
-const rects = selector => [...document.querySelectorAll(selector)].map(rect).filter(Boolean);
+const rects = selector => [...document.querySelectorAll(selector)].map(rect).filter(box => box?.width && box.height);
 /** Measure the DOM anchors the particles draw around (they only fade, never move). */
 const layout = () => {
   const result = {
@@ -81,15 +81,19 @@ function apply(value) {
     current = scene;
     chapters.forEach((link, index) => index === scene ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current'));
   }
-  const depth = `−${(value >= 5 ? 60 : Math.min(60, value * 12)).toFixed(1)}m`;
-  if (readout && depth !== lastDepth) { readout.textContent = depth; lastDepth = depth; }
+  // Match the 12 m intervals to the actual scene stops, including reduced motion.
+  const progress = motion.matches ? stops[scene] : value;
+  const next = stops.findIndex(stop => stop > progress);
+  const depth = next < 0 ? 60 : 12 * (next - 1 + (progress - stops[next - 1]) / (stops[next] - stops[next - 1]));
+  const depthLabel = `−${depth.toFixed(1)}m`;
+  if (readout && depthLabel !== lastDepth) { readout.textContent = depthLabel; lastDepth = depthLabel; }
   if (pendingFocus === scene && Math.abs(value - stops[scene]) < 0.08) {
     const heading = panels[scene].querySelector('h1,h2');
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     pendingFocus = null;
   }
-  experience.setProgress(motion.matches ? stops[scene] : value);
+  experience.setProgress(progress);
   ready = true;
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => {

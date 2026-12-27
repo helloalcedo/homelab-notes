@@ -2,6 +2,8 @@
 title = "{{ replace .File.ContentBaseName `-` ` ` | title }}"
 date = {{ .Date }}
 summary = ""
+cardSummary = ""
+featured = false
 tags = []
 topics = []
 category = "notes"

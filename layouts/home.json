@@ -1,5 +1,8 @@
 {{- $items := slice -}}
 {{- range where site.RegularPages "Section" "in" (slice "projects" "notes") -}}
-{{- $items = $items | append (dict "title" .Title "summary" .Params.summary "content" .Plain "url" .RelPermalink "section" .CurrentSection.Title "tags" (.Params.tags | default slice)) -}}
+  {{- /* Keep snippets within one heading, paragraph or list item, without the anchor glyph. */ -}}
+  {{- $text := .Content | replaceRE `<a class="heading-anchor"[^>]*>#</a>` "" | replaceRE `</(li|p|h[2-6])>` "&#10;" | plainify | htmlUnescape -}}
+  {{- with .Params.result }}{{ $text = printf "%s\n%s" . $text }}{{ end -}}
+  {{- $items = $items | append (dict "title" .Title "summary" .Params.summary "content" $text "url" .RelPermalink "section" .CurrentSection.Title "tags" (.Params.tags | default slice)) -}}
 {{- end -}}
 {{- $items | jsonify -}}

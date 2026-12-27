@@ -45,7 +45,10 @@
  .reader-pages a,.reader-pages>span { padding-inline: 8px; font-size: 11px; }
  .article-pagination { gap: 20px; }
  .article-pagination strong { font-size: 14px; }
- .reader-content .article-heading { padding-top: 32px; }
+ .reader-content .article-heading { padding-top: 18px; }
+ .reader-close { font: 12px/1.5 var(--sans); letter-spacing: 0; }
+ .reader-standalone .reader-content .back-link { display: none; }
+ .reader-standalone .reader-content .article-kicker { margin-top: 4px; }
 }
 @media(prefers-reduced-motion:reduce) { .reader-content { transform: none; } }
 @media print {

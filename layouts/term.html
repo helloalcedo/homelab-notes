@@ -1,1 +1,23 @@
-{{ define "main" }}<div class="shell archive"><header class="page-heading"><a class="back-link" href="{{ "tags/" | relURL }}">모든 주제</a><h1>#{{ .Title }}</h1><div class="archive-intro"><p>이 주제로 남긴 기록입니다.</p><p class="archive-count">{{ printf "%02d" (len .RegularPages) }} RECORDS</p></div></header><div class="record-list">{{ range .RegularPages.ByDate.Reverse }}{{ partial "note-row.html" (dict "page" .) }}{{ end }}</div></div>{{ end }}
+{{ define "main" }}
+{{ $notes := where .RegularPages "Section" "notes" }}
+<div class="shell archive tag-archive"{{ if $notes }} id="notes"{{ end }}>
+  <header class="page-heading">
+    <a class="back-link all-scope" href="{{ "tags/" | relURL }}">모든 주제 {{ partial "arrow.html" . }}</a>
+    {{ if $notes }}<a class="back-link notes-scope" href="{{ "notes/" | relURL }}">노트 목록 {{ partial "arrow.html" . }}</a>{{ end }}
+    <h1>#{{ .Title }}</h1>
+    <div class="archive-intro all-scope">
+      <p>이 주제로 남긴 기록입니다.</p>
+      <p class="archive-count">{{ printf "%02d" (len .RegularPages) }} RECORDS</p>
+    </div>
+    {{ if $notes }}
+      <div class="archive-intro notes-scope">
+        <p>이 주제로 남긴 노트입니다.</p>
+        <p class="archive-count">{{ printf "%02d" (len $notes) }} NOTES</p>
+      </div>
+    {{ end }}
+  </header>
+  <div class="record-list">
+    {{ range .RegularPages.ByDate.Reverse }}{{ partial "note-row.html" (dict "page" .) }}{{ end }}
+  </div>
+</div>
+{{ end }}

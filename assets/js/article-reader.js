@@ -315,7 +315,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'reader-close';
-    closeButton.textContent = standalone ? '← 노트 목록' : '← 기록으로 돌아가기';
+    closeButton.textContent = standalone ? '← 노트 목록' : '← 홈으로 돌아가기';
     closeButton.addEventListener('click', requestClose);
     const signature = document.createElement('span');
     signature.className = 'reader-signature';

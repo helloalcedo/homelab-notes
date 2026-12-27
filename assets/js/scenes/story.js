@@ -83,7 +83,8 @@ export function buildTree({ w, h, mobile }) {
   const edges = [];
   const nodes = [];
   const startX = mobile ? w * 0.1 : w * 0.455;
-  const endX = w * 0.91;
+  // Leave the tips clear of the three HTML topic labels.
+  const endX = mobile ? w * 0.71 : Math.min(w * 0.785, w - 116);
   const centerY = mobile ? h * 0.66 : h * 0.515;
   const spread = mobile ? h * 0.2 : h * 0.325;
   const root = { x: startX, y: centerY, depth: 0, parentEdge: -1 };
