@@ -11,27 +11,14 @@ function shaft(t) {
     [curve(316, 417, 540, 483), curve(308, 216, 51, 16)];
 }
 
-export function paintFeather(ctx) {
+export function featherPoints(emit) {
   const random = randomGenerator(3245);
   const noise = () => random() + random() - 1;
-  // Deposit each point's coverage in a single white alpha layer. This also
-  // keeps subpixel strands visible when the feather is only 110px wide.
-  const { width, height } = ctx.canvas;
-  const image = ctx.createImageData(width, height);
-  const pixels = image.data;
-  for (let i = 0; i < pixels.length; i += 4) pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+  // Project each barb into the 560 × 540 study. Keep the individual samples
+  // so the pointer can dislodge one without moving its neighbours in lockstep.
   function dot(x, y, z, size, power) {
     const scale = 1 / (1 - z / 1450);
-    const d = size * scale * width / 560;
-    const left = (286 + (x - 286) * scale) * width / 560 - d / 2;
-    const top = (270 + (y - 270) * scale) * height / 540 - d / 2;
-    for (let j = Math.max(0, Math.floor(top)); j < top + d && j < height; j++) {
-      const weight = power * (Math.min(top + d, j + 1) - Math.max(top, j));
-      for (let i = Math.max(0, Math.floor(left)); i < left + d && i < width; i++) {
-        const a = 4 * (j * width + i) + 3;
-        pixels[a] += (255 - pixels[a]) * weight * (Math.min(left + d, i + 1) - Math.max(left, i));
-      }
-    }
+    emit(286 + (x - 286) * scale, 270 + (y - 270) * scale, size * scale, power);
   }
   // Neighbouring barbs fan out together. At the hollow base their ends
   // separate into down, while the outer vanes form longer, tighter strands.
@@ -80,5 +67,4 @@ export function paintFeather(ctx) {
     const radius = (1 - t) * smooth(0, .064, t) * (random() < .34 ? 10 : 3.6);
     dot(x + noise() * radius, y + noise() * radius, 0, .61 + .92 * random(), (.17 + .57 * random()) * (1 - smooth(.73, 1, t)));
   }
-  ctx.putImageData(image, 0, 0);
 }

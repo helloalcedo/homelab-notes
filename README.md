@@ -4,15 +4,15 @@
 
 홈랩과 보안 실습을 기술 포트폴리오로 정리하는 Hugo 사이트입니다. 검증된 기술 글과 프로젝트는 이 사이트에, 편하게 읽는 이야기는 [Velog @alcedo](https://velog.io/@alcedo)에 올립니다. GitHub 저장소에는 글에서 참조하는 설정, 코드, 재현 절차를 함께 남깁니다.
 
-홈의 첫 화면은 검은 배경 위에 흰 입자로 물총새, 수면, `Alcedo`, `HOMELAB NOTES`, `MENU`만 그립니다. 포인터를 움직이면 입자가 밀려나고, 화면을 누르면 파문이 퍼집니다. 메뉴를 열면 제목을 이루던 입자가 링크로 모입니다.
+홈의 첫 화면은 검은 배경 위에 흰 입자로 물총새, 수면, `Alcedo`, `HOMELAB NOTES`, `MENU`만 그립니다. 마우스를 움직이면 지나간 자리를 따라 입자가 흩어졌다가 제자리로 돌아옵니다. 화면을 누르면 파문이 퍼집니다. 메뉴를 열면 제목을 이루던 입자가 링크로 모입니다.
 
-아래로 스크롤하면 [대표 프로젝트와 최근 노트 세 편](https://helloalcedo.github.io/homelab-notes/#reading)을 읽을 수 있습니다. 깃털, 영문 표제와 글 번호는 흰 입자로 그립니다. 제목, 요약, 날짜는 선택하고 복사할 수 있습니다. 글을 여는 링크와 맨 위로 가는 링크에 물총새의 푸른색을 씁니다.
+아래로 스크롤하면 [대표 프로젝트와 최근 노트 세 편](https://helloalcedo.github.io/homelab-notes/#reading)을 읽을 수 있습니다. 깃털, 영문 표제, 글 번호, 화살표와 구분선도 마우스에 반응하는 흰 입자로 그립니다. 제목, 요약, 날짜는 선택하고 복사할 수 있습니다. 글을 여는 링크와 맨 위로 가는 링크에 물총새의 푸른색을 씁니다.
 
 - **Projects**와 **Notes**에서 글 목록으로 바로 이동합니다. 기존 글의 주소는 그대로입니다.
 - **Tour**에서 [여섯 장면](https://helloalcedo.github.io/homelab-notes/tour/#lab)을 둘러봅니다. 예전 홈의 `#lab`, `#work`, `#notes` 같은 링크도 해당 장면으로 연결됩니다.
 - **About**, **Search**, GitHub, Velog도 메뉴에 모았습니다. 홈에서는 `/`, `Ctrl+K`, `⌘K`로 검색을 열고 `Esc`로 메뉴를 닫습니다.
 
-홈 화면은 동작 줄이기 설정을 따릅니다. WebGL을 쓸 수 없는 환경에서는 정지한 입자 화면으로 바뀝니다. JavaScript를 꺼도 메뉴와 글 링크가 작동합니다. 구현은 [디자인 기준](docs/design.md)과 [입자 자료 출처](docs/particle-provenance.md)에 정리했습니다.
+홈 화면은 동작 줄이기 설정을 따릅니다. WebGL을 쓸 수 없어도 Canvas 2D에서 입자가 마우스에 반응합니다. 손가락으로 쓸어 올릴 때는 페이지가 그대로 스크롤됩니다. JavaScript를 꺼도 메뉴와 글 링크가 작동합니다. 구현은 [디자인 기준](docs/design.md)과 [입자 자료 출처](docs/particle-provenance.md)에 정리했습니다.
 
 ## 글의 역할
 
@@ -80,7 +80,7 @@ make check
 
 Hugo가 다른 위치에 있다면 `HUGO_BIN=/path/to/hugo make check`처럼 지정할 수 있습니다.
 
-검색어 매칭과 발췌문 검사는 Node.js 22.7 이상에서 `node scripts/tests/test_search.mjs`로 별도 실행할 수 있습니다. 패키지 설치는 필요 없습니다.
+입자의 움직임과 복원, 검색어 매칭과 발췌문 검사는 Node.js 22.7 이상에서 `node --test scripts/tests/*.mjs`로 별도 실행할 수 있습니다. 패키지 설치는 필요 없습니다.
 
 ## Velog 초안 만들기
 

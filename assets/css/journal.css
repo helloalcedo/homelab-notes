@@ -1,5 +1,14 @@
-/* The story follows the cover in normal flow. Only the lettering and feather
-   need canvases. Reading, selection and navigation all use the original HTML. */
+/* One transparent canvas places particles over the native layout. Links,
+   selection, focus and scrolling remain with the underlying document. */
+.reading-stage { position: relative; }
+#ink-layer {
+  position: absolute;
+  inset: 0;
+  margin-inline: auto;
+  width: min(100%, 84rem);
+  height: 100%;
+  pointer-events: none;
+}
 :root {
   --kingfisher: #4cc4e8;
   --secondary: #c5c5c5;
@@ -24,8 +33,9 @@
   font: italic 400 var(--size)/.72 var(--type);
   white-space: nowrap;
 }
-#reading [data-ink] canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #reading .inked { color: transparent; }
+#reading.drawn .dots { visibility: hidden; transform: none; }
+#reading.drawn li::before, #reading.drawn ol::after { background-image: none; }
 .feature { position: relative; padding-left: 1%; margin-bottom: min(11.75vw, 9rem); }
 #project-heading { --size: min(11.9vw, 9.7rem); width: 40%; aspect-ratio: 2.83; }
 .feather {
@@ -83,12 +93,13 @@
 footer.reading-line { margin-top: min(5.4vw, 4.5rem); }
 footer [data-ink] { --size: min(3.6vw, 3rem); width: 11.5%; aspect-ratio: 3.4; opacity: .94; }
 @media (hover: hover) {
-  #reading a:hover .dots, #reading .reading-note:hover .number { opacity: 1; }
+  #reading:not(.drawn) a:hover :is(.dots, .number) { opacity: 1; }
   #reading .reading-note:hover h3 { color: var(--kingfisher); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .dots, .number, #reading h3 { transition: opacity .24s, color .24s, transform .24s; }
-  #reading a:hover .dots { transform: translateX(.25em); }
+  #reading h3 { transition: color .24s; }
+  #reading:not(.drawn) :is(.dots, .number) { transition: opacity .24s, transform .24s; }
+  #reading:not(.drawn) a:hover .dots { transform: translateX(.25em); }
 }
 @media (min-width: 52rem) and (max-width: 64rem) {
   .feather { width: 56%; top: -3vw; }
@@ -133,7 +144,8 @@ footer [data-ink] { --size: min(3.6vw, 3rem); width: 11.5%; aspect-ratio: 3.4; o
 }
 @media (forced-colors: active), print {
   #reading .inked { color: CanvasText; }
-  #reading canvas { visibility: hidden; }
+  #ink-layer { visibility: hidden; }
+  #reading.drawn .dots { visibility: visible; }
   .recent li { border-block-start: 1px dotted CanvasText; }
   #reading a:focus-visible { outline-color: Highlight; }
 }

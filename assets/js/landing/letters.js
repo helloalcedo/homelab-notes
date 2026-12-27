@@ -122,17 +122,19 @@ function connect(a, b, kind, emit, random) {
   };
   const paired = rankMatch(expand(a), expand(b), count);
   for (let i = 0; i < count; i++) {
-    const [x, y, size, light] = a[i];
+    // The closed wordmark needs no link ID. Its fifth field stores how
+    // strongly to scatter this part of the title (especially the caption).
+    const [x, y, size, light, response] = a[i];
     const [u, v, d, power, group] = b[paired[i]];
-    emit(x, y, group, kind, size, light, random(), 0, u, v, d, power);
+    emit(x, y, group, kind, size, light, random(), response, u, v, d, power);
   }
 }
 
 export function writeType(emit, controls) {
   const label = document.createElement('canvas');
   const random = randomGenerator(4816);
-  const type = (key, group = 0) => lettering(label, document.querySelector('[data-ink="' + key + '"]'), group, random);
-  const name = type('title').concat(type('caption'));
+  const type = (key, response = 0) => lettering(label, document.querySelector('[data-ink="' + key + '"]'), response, random);
+  const name = type('title', 1).concat(type('caption', .18));
   const links = [];
   for (let i = 1; i < controls.length; i++) {
     const link = controls[i];

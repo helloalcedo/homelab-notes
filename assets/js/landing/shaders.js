@@ -4,11 +4,12 @@ precision highp float;
 attribute vec4 position;
 attribute vec4 material;
 attribute vec4 target;
+attribute vec2 displacement;
 uniform vec2 viewport;
 uniform vec4 bird;
 uniform vec4 water;
-uniform vec4 cursor;
-uniform vec4 pulse;
+uniform vec2 cursor;
+uniform vec3 pulse;
 uniform vec4 clock;
 uniform vec4 ui;
 varying mediump vec2 intensity;
@@ -37,7 +38,7 @@ void main() {
       float span = dot(delta.xy, lift);
       float beat = sin(time * 1.68 - reach * .82) + .32 * sin(time * 3.36 - reach * 1.1);
       float feather = sin(time * 2.74 + dot(p.xy / unit, vec2(19.,14.)));
-      float angle = (beat * .088 + feather * .019 * reach + cursor.w * .05)
+      float angle = (beat * .088 + feather * .019 * reach + cursor.y * .05)
                   * smoothstep(.0,.65,reach) * (nearWing * 2.0 - 1.0);
       vec2 swung = turn(angle) * vec2(span, delta.z);
       p.xy += lift * (swung.x - span);
@@ -50,8 +51,8 @@ void main() {
     }
     vec2 center = bird.zw * vec2(.42, .57);
     p.xy -= center;
-    p.xz = turn(cursor.z * .103 + .014 * sin(time * .67)) * p.xz;
-    p.yz = turn(-cursor.w * .08 + .008 * cos(time * 1.17)) * p.yz;
+    p.xz = turn(cursor.x * .103 + .014 * sin(time * .67)) * p.xz;
+    p.yz = turn(-cursor.y * .08 + .008 * cos(time * 1.17)) * p.yz;
     p.xy = turn(.008 * sin(time * .85)) * p.xy;
     float perspective = 1.0 / (1.0 - .065 * p.z / unit);
     xy = bird.xy + center + p.xy * perspective;
@@ -112,25 +113,17 @@ void main() {
     exposure = 0.;
   }
 
-  // A local current follows the hand. A click sends one damped wavefront
-  // through the sculpture, leaving the small controls anchored and readable.
-  if (exposure > 0.) {
+  // The spring offset follows the animated wing or current menu glyph.
+  xy += displacement;
+  if (exposure > 0. && pulse.z < 1.6) {
     float zone = clamp(unit * .21, 65., 168.);
-    vec2 d = xy - cursor.xy;
-    float dist = length(d);
-    if (dist < zone) {
-      float push = (1. - smoothstep(0., zone, dist)) * exposure * pulse.w;
-      xy += turn(.22 + seed * .72) * d / max(2., dist) * push * zone * (.07 + seed * .18);
-    }
-    if (pulse.z < 1.6) {
-      d = xy - pulse.xy;
-      float f = length(d);
-      float arrival = pulse.z - f / (unit * 1.45);
-      float wave = smoothstep(-.14,.05,arrival) * (1. - smoothstep(.05,.55,arrival));
-      float falloff = (1. - smoothstep(.0, .96, pulse.z)) * wave * exposure;
-      xy += turn(seed - .5) * d / max(1., f) * cos((arrival - .04) * 10.) * falloff * zone * (.13 + seed * .29);
-      light *= 1. + falloff * .8;
-    }
+    vec2 d = xy - pulse.xy;
+    float f = length(d);
+    float arrival = pulse.z - f / (unit * 1.45);
+    float wave = smoothstep(-.14, .05, arrival) * (1. - smoothstep(.05, .55, arrival));
+    float falloff = (1. - smoothstep(.0, .96, pulse.z)) * wave * exposure;
+    xy += turn(seed - .5) * d / max(1., f) * cos((arrival - .04) * 10.) * falloff * zone * (.13 + seed * .29);
+    light *= 1. + falloff * .8;
   }
   float size = radius * ratio;
   gl_Position = vec4(xy / viewport * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);

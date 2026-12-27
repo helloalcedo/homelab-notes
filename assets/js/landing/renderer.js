@@ -1,4 +1,5 @@
 import { vertex, fragment } from './shaders.js';
+import { inkRenderer } from './ink-renderer.js';
 
 const background = 3 / 255;
 
@@ -17,14 +18,33 @@ function createProgram(gl) {
   return program;
 }
 
+// Keep the geometry on the GPU. Only the spring offsets change with a stroke.
+function displacementBuffer(gl, program) {
+  const attribute = gl.getAttribLocation(program, 'displacement');
+  const buffer = gl.createBuffer();
+  return offsets => {
+    if (!offsets) {
+      gl.disableVertexAttribArray(attribute);
+      gl.vertexAttrib2f(attribute, 0, 0);
+      return;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, offsets, gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(attribute);
+    gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+  };
+}
+
 function pointRenderer(gl) {
   const program = createProgram(gl);
+  const displace = displacementBuffer(gl, program);
   gl.useProgram(program);
   const locations = {};
   for (const name of ['viewport', 'bird', 'water', 'cursor', 'pulse', 'clock', 'ui']) {
     locations[name] = gl.getUniformLocation(program, name);
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const geometry = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
   for (const [i, name] of ['position', 'material', 'target'].entries()) {
     const slot = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(slot);
@@ -44,53 +64,53 @@ function pointRenderer(gl) {
       gl.uniform2f(locations.viewport, frame.width, frame.height);
       gl.uniform4fv(locations.bird, frame.bird);
       gl.uniform4fv(locations.water, frame.water);
+      gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
       gl.bufferData(gl.ARRAY_BUFFER, frame.data, gl.STATIC_DRAW);
     },
-    draw(state) {
+    draw(state, offsets) {
+      displace(offsets);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform4f(locations.clock, state.time, state.menu, ratio, portrait);
-      gl.uniform4fv(locations.cursor, state.cursor);
-      gl.uniform4f(locations.pulse, state.pulse[0], state.pulse[1], state.pulse[2], state.strength);
+      gl.uniform2fv(locations.cursor, state.cursor);
+      gl.uniform3fv(locations.pulse, state.pulse);
       gl.uniform4f(locations.ui, state.hover, state.amount, state.focus ? 1 : 0, state.arrival);
       gl.drawArrays(gl.POINTS, 0, count);
     },
   };
 }
 
-// Static point plotting for browsers with no WebGL. Use the same measured
-// positions and brightness, and only repaint on navigation, focus or resize.
-export function stillRenderer(canvas) {
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) throw Error('No canvas renderer');
+// With WebGL unavailable, draw the same points and spring offsets in 2D.
+export function canvasRenderer(canvas) {
+  const ink = inkRenderer(canvas);
+  if (!ink) throw Error('No canvas renderer');
   let frame;
   return {
     mode: 'canvas',
-    set(value) { frame = value; },
-    draw({ menu, hover, focus }) {
-      const { width, height, data, ratio, portrait } = frame;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#030303';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = '#fff';
-      for (let i = 0; i < data.length; i += 12) {
+    set(value) {
+      frame = value;
+      ink.set(frame.width, frame.height);
+    },
+    draw({ menu, hover, focus }, offsets) {
+      const { data, portrait } = frame;
+      ink.clear();
+      for (let i = 0, q = 0; i < data.length; i += 12, q += 2) {
         const kind = data[i + 3], group = data[i + 2];
         if (kind === 9 && (!focus || hover !== group)) continue;
         const alt = (kind === 7 || kind === 8) && menu;
-        const x = data[i + (alt ? 8 : 0)], y = data[i + (alt ? 9 : 1)];
+        const x = data[i + (alt ? 8 : 0)] + (offsets ? offsets[q] : 0);
+        const y = data[i + (alt ? 9 : 1)] + (offsets ? offsets[q + 1] : 0);
         const d = data[i + (alt ? 10 : 4)] * .89;
         let light = data[i + (alt ? 11 : 5)];
         if (menu && kind < 5) light *= portrait ? .105 : .34;
         if (alt && hover === group) light *= 1.28;
-        ctx.globalAlpha = Math.min(1, light);
-        ctx.fillRect(x - d / 2, y - d / 2, d, d);
+        ink.dot(x, y, -d, Math.min(1, light));
       }
+      ink.paint();
     },
   };
 }
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
-  return gl ? pointRenderer(gl) : stillRenderer(canvas);
+  return gl ? pointRenderer(gl) : canvasRenderer(canvas);
 }

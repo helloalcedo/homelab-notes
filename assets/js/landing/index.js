@@ -1,6 +1,7 @@
 import { buildCloud, densityMap } from './cloud.js';
 import { drawJournal } from './journal.js';
-import { createRenderer, stillRenderer } from './renderer.js';
+import { createRenderer, canvasRenderer } from './renderer.js';
+import { Scatter } from './scatter.js';
 
 const root = document.documentElement;
 const cover = document.querySelector('.cover');
@@ -11,13 +12,13 @@ const links = controls.slice(1);
 const search = document.querySelector('[data-route="search"]');
 const tour = document.querySelector('[data-route="tour"]');
 const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
-const pointer = [-1000, -1000, 0, 0];
+const tilt = [0, 0];
 const state = {
-  time: 0, menu: Number(menu.open), cursor: [...pointer], pulse: [0, 0, 4],
-  hover: -1, amount: 0, focus: false, arrival: motion.matches ? 1 : 0, strength: 0,
+  time: 0, menu: Number(menu.open), cursor: [...tilt], pulse: [0, 0, 4],
+  hover: -1, amount: 0, focus: false, arrival: motion.matches ? 1 : 0,
 };
 let visible = true;
-let mask, renderer, pending = 0, last = 0, awakeUntil = 0, sizeTimer, idleTimer;
+let mask, renderer, scatter, pending = 0, last = 0, awakeUntil = 0, sizeTimer, idleTimer;
 const animated = () => renderer?.mode === 'webgl' && !motion.matches;
 const settle = (value, target, speed) => Math.abs(value - target) < .0005 ? target : value + (target - value) * speed;
 
@@ -33,23 +34,21 @@ function tick(now) {
     state.menu = menu.open ? Math.min(1, state.menu + step) : Math.max(0, state.menu - step);
     state.amount = Math.min(1, state.amount + dt * 6);
     state.arrival = Math.min(1, state.arrival + dt / 1.25);
-    const tracking = pointer[0] !== -1000;
-    state.strength = settle(state.strength, Number(tracking), 1 - Math.exp(-dt * (tracking ? 16 : 7)));
-    if (tracking || !state.strength) {
-      state.cursor[0] = pointer[0];
-      state.cursor[1] = pointer[1];
-    }
-    for (let i = 2; i < 4; i++) state.cursor[i] = settle(state.cursor[i], pointer[i], 1 - Math.exp(-dt * 5));
+    const blend = 1 - Math.exp(-dt * 5);
+    for (let i = 0; i < 2; i++) state.cursor[i] = settle(state.cursor[i], tilt[i], blend);
   } else {
     state.menu = Number(menu.open);
     state.amount = 1;
     state.pulse[2] = 4;
-    state.strength = 0;
     state.arrival = 1;
-    state.cursor = [-1000, -1000, 0, 0];
+    state.cursor.fill(0);
   }
-  renderer.draw(state);
-  if (animated() && (now < awakeUntil || state.menu !== Number(menu.open))) pending = requestAnimationFrame(tick);
+  if (!motion.matches) scatter.step(now, state.menu > .5);
+  const moving = scatter.active.length > 0;
+  renderer.draw(state, moving ? scatter.offsets : null);
+  if (moving || (animated() && (now < awakeUntil || state.menu !== Number(menu.open)))) {
+    pending = requestAnimationFrame(tick);
+  }
 }
 
 function wake(duration = 4800) {
@@ -63,9 +62,9 @@ function wake(duration = 4800) {
 }
 
 function resetPointer() {
+  scatter?.leave();
   clearTimeout(idleTimer);
-  pointer[0] = pointer[1] = -1000;
-  pointer[2] = pointer[3] = 0;
+  tilt.fill(0);
   wake();
 }
 
@@ -83,6 +82,7 @@ function closeMenu() {
 }
 
 menu.addEventListener('toggle', () => {
+  scatter?.reset();
   resetPointer();
   highlight(controls[0], controls[0].matches(':focus-visible'));
 });
@@ -112,18 +112,19 @@ document.addEventListener('focusin', event => {
   if (!cover.contains(event.target)) menu.open = false;
 });
 
-function track(event) {
+function track(event, ripple = false) {
   const rect = cover.getBoundingClientRect();
-  pointer[0] = event.clientX - rect.left;
-  pointer[1] = event.clientY - rect.top;
-  pointer[2] = 2 * pointer[0] / rect.width - 1;
-  pointer[3] = 2 * pointer[1] / rect.height - 1;
+  const x = event.clientX - rect.left, y = event.clientY - rect.top;
+  if (ripple) state.pulse = [x, y, 0];
+  else scatter?.move(x, y);
+  tilt[0] = menu.open ? 0 : 2 * x / rect.width - 1;
+  tilt[1] = menu.open ? 0 : 2 * y / rect.height - 1;
   clearTimeout(idleTimer);
   idleTimer = setTimeout(resetPointer, 1200);
   wake();
 }
 cover.addEventListener('pointermove', event => {
-  if (!animated() || menu.open || event.pointerType === 'touch' || event.target.closest('summary, nav')) return;
+  if (motion.matches || event.pointerType === 'touch') return;
   track(event);
 }, { passive: true });
 // Only taps and clicks launch a wave. A swipe belongs to native scrolling.
@@ -131,16 +132,18 @@ cover.addEventListener('click', event => {
   if (event.target.closest('summary, nav')) return;
   if (menu.open) return closeMenu();
   if (!animated()) return;
-  track(event);
-  state.pulse = [pointer[0], pointer[1], 0];
+  track(event, true);
   if (event.pointerType === 'touch') resetPointer();
 });
 cover.addEventListener('pointerleave', resetPointer);
+cover.addEventListener('pointercancel', resetPointer);
 addEventListener('blur', resetPointer);
+addEventListener('scroll', () => scatter?.leave(), { passive: true });
 
 function suspend() {
   cancelAnimationFrame(pending);
   pending = 0;
+  scatter?.reset();
 }
 function layout() {
   if (!renderer) return;
@@ -149,6 +152,8 @@ function layout() {
   canvas.width = Math.round(frame.width * frame.ratio);
   canvas.height = Math.round(frame.height * frame.ratio);
   renderer.set(frame);
+  const radius = Math.min(110, Math.max(62, frame.bird[2] * .16));
+  scatter = new Scatter(frame.data, 12, radius);
   state.menu = Number(menu.open);
   state.amount = 1;
   renderer.draw(state);
@@ -165,7 +170,7 @@ function fallback() {
   canvas.replaceWith(replacement);
   canvas = replacement;
   try {
-    renderer = stillRenderer(canvas);
+    renderer = canvasRenderer(canvas);
     layout();
   } catch {
     renderer = null; // Native disclosure and text remain available with no canvas.
@@ -205,7 +210,10 @@ new IntersectionObserver(([entry]) => {
 document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
 addEventListener('pageshow', () => wake());
 addEventListener('pagehide', suspend);
-motion.addEventListener('change', resetPointer);
+motion.addEventListener('change', () => {
+  scatter?.reset();
+  resetPointer();
+});
 
 // Bookmarks shared by the previous six-scene entry still land on their scene.
 if (['#lab', '#work', '#notes', '#stories', '#explore', '#intro'].includes(location.hash)) {
@@ -214,5 +222,5 @@ if (['#lab', '#work', '#notes', '#stories', '#explore', '#intro'].includes(locat
   start().catch(error => {
     console.warn('Particle rendering fallback', error);
     fallback();
-  }).finally(() => requestAnimationFrame(drawJournal));
+  }).finally(() => requestAnimationFrame(() => drawJournal(motion)));
 }

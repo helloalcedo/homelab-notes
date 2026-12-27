@@ -6,7 +6,7 @@
   {{ range $featured }}
   <section class="feature" aria-labelledby="project-heading">
     <h2 id="project-heading" data-ink="script" lang="en">Project</h2>
-    <canvas class="feather" aria-hidden="true"></canvas>
+    <span class="feather" aria-hidden="true"></span>
     <a class="feature-link" href="{{ .RelPermalink }}" aria-labelledby="project-title project-action">
       <h3 id="project-title">{{ .Title }}</h3>
       {{ range .Params.homeIntro | default (slice .Params.summary) }}{{ with . }}<p>{{ . }}</p>{{ end }}{{ end }}
