@@ -10,7 +10,7 @@ featured = true
 stack = ["Hugo", "WebGL", "GitHub Actions"]
 role = "개인 프로젝트"
 period = "2026.09"
-repository = "https://github.com/jsjk8754/homelab-notes"
+repository = "https://github.com/helloalcedo/homelab-notes"
 +++
 
 ## 1. 문제

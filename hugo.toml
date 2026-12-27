@@ -1,4 +1,4 @@
-baseURL = 'https://jsjk8754.github.io/homelab-notes/'
+baseURL = 'https://helloalcedo.github.io/homelab-notes/'
 locale = 'ko-KR'
 defaultContentLanguage = 'ko'
 title = 'Homelab Notes'
@@ -11,8 +11,8 @@ titleCaseStyle = 'none'
 [params]
   author = 'Alcedo'
   description = '홈랩과 보안을 공부하며 남기는 설계, 실험, 검증의 기록.'
-  githubURL = 'https://github.com/jsjk8754'
-  repositoryURL = 'https://github.com/jsjk8754/homelab-notes'
+  githubURL = 'https://github.com/helloalcedo'
+  repositoryURL = 'https://github.com/helloalcedo/homelab-notes'
   velogURL = 'https://velog.io/@alcedo'
 
 [outputs]

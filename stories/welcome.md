@@ -7,7 +7,7 @@ tags:
   - 보안
   - 공부기록
 draft: true
-source: "https://jsjk8754.github.io/homelab-notes/"
+source: "https://helloalcedo.github.io/homelab-notes/"
 ---
 
 홈랩은 집에 서버를 두는 취미입니다. 집에 서버가 있다는 건, 가끔 집에서도 출근할 수 있다는 뜻이기도 합니다. 복지는 없습니다. 전기요금은 있습니다.
@@ -19,8 +19,8 @@ DNS, 가상화, 백업, 접근 제어. 이름만 보면 한숨이 나오지만, 
 대신 글은 두 벌로 남깁니다.
 
 - **Velog:** 무슨 일이었는지, 왜 헷갈렸는지, 어떻게 이해했는지 읽는 이야기.
-- **[Homelab Notes](https://jsjk8754.github.io/homelab-notes/):** 환경, 선택 이유, 명령과 검증 결과를 다시 찾아보는 기술 문서.
-- **[GitHub](https://github.com/jsjk8754/homelab-notes):** 공개할 수 있는 코드와 재현 자료.
+- **[Homelab Notes](https://helloalcedo.github.io/homelab-notes/):** 환경, 선택 이유, 명령과 검증 결과를 다시 찾아보는 기술 문서.
+- **[GitHub](https://github.com/helloalcedo/homelab-notes):** 공개할 수 있는 코드와 재현 자료.
 
 여기는 이야기 담당입니다. "그래서 정확한 설정은?"이 궁금해지면 기술 문서로 넘어가면 됩니다. 비유가 실제 동작과 갈라지는 지점도 함께 적겠습니다. 서버가 비유를 이해하고 움직여 주지는 않으니까요.
 

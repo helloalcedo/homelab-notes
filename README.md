@@ -1,6 +1,6 @@
 # Homelab Notes
 
-[사이트 보기](https://jsjk8754.github.io/homelab-notes/) · [Velog](https://velog.io/@alcedo)
+[사이트 보기](https://helloalcedo.github.io/homelab-notes/) · [Velog](https://velog.io/@alcedo)
 
 홈랩과 보안 실습을 기술 포트폴리오로 정리하는 Hugo 사이트입니다. 검증된 기술 글과 프로젝트는 이 사이트에, 편하게 읽는 이야기는 [Velog @alcedo](https://velog.io/@alcedo)에 올립니다. GitHub 저장소에는 글에서 참조하는 설정, 코드, 재현 절차를 함께 남깁니다.
 
@@ -19,7 +19,7 @@
 
 `hugo.toml`에서 다음 값을 확인합니다.
 
-- `baseURL`: 기본값은 `https://jsjk8754.github.io/homelab-notes/`
+- `baseURL`: 기본값은 `https://helloalcedo.github.io/homelab-notes/`
 - `title`: 사이트 이름인 `Homelab Notes`
 - `params.author`: `Alcedo`
 - `params.velogURL`: `https://velog.io/@alcedo`
@@ -65,7 +65,7 @@ Hugo가 다른 위치에 있다면 `HUGO_BIN=/path/to/hugo make check`처럼 지
 
 ```sh
 python3 scripts/export-velog.py stories/proxmox-backup-check.md \
-  --article-url https://jsjk8754.github.io/homelab-notes/notes/proxmox-backup-check/ \
+  --article-url https://helloalcedo.github.io/homelab-notes/notes/proxmox-backup-check/ \
   --output /tmp/proxmox-backup-check.velog.md
 ```
 
@@ -73,7 +73,7 @@ TOML 또는 YAML front matter를 제거하고, 페이지 번들에 상대 경로
 
 ```sh
 python3 scripts/export-velog.py stories/backup-disaster.md \
-  --article-url https://jsjk8754.github.io/homelab-notes/notes/proxmox-backup-check/ \
+  --article-url https://helloalcedo.github.io/homelab-notes/notes/proxmox-backup-check/ \
   --output /tmp/backup-disaster.velog.md
 ```
 

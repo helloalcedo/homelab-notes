@@ -10,4 +10,4 @@ draft = false
 
 프로젝트에서는 문제 해결의 전체 흐름을, 노트에서는 다시 실행할 수 있는 작은 단위를 다룹니다. 공개할 수 없는 주소, 계정, 인증 정보와 내부 구성은 제거하고 확인 가능한 근거만 남깁니다.
 
-가볍게 풀어 쓴 이야기는 [Alcedo의 Velog](https://velog.io/@alcedo), 공개 가능한 구현 자료는 [GitHub](https://github.com/jsjk8754)에서 이어집니다.
+가볍게 풀어 쓴 이야기는 [Alcedo의 Velog](https://velog.io/@alcedo), 공개 가능한 구현 자료는 [GitHub](https://github.com/helloalcedo)에서 이어집니다.
