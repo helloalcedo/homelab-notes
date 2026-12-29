@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { searchRecords } from '../../assets/js/search.js';
+import { normalise, searchRecords, validRecords } from '../../assets/js/search.js';
 
 const records = [
   { title: '메모', content: '첫 문장. 네트워크 연결을 확인합니다. 다음 문장.', tags: ['backup'] },
@@ -27,4 +27,41 @@ test('results show the matching sentence or the matching tag', () => {
   assert.equal(matches[2].description, '네트워크 연결을 확인합니다.');
   assert.ok(words.includes('네트워크'));
   assert.equal(searchRecords(records, '백업').matches[0].description, '#backup');
+});
+
+test('a damaged row cannot break the index or link outside this Pages site', () => {
+  const index = 'https://example.org/homelab-notes/index.json';
+  const bad = [null, {}, { title: ' ', url: 'notes/' },
+    ...['', '/notes/', '../about/', 'https://other.org/homelab-notes/', 'javascript:void(0)']
+      .map(url => ({ title: 'bad', url }))];
+  assert.equal(validRecords({}, index), null);
+  assert.equal(validRecords(bad, index), null);
+  assert.deepEqual(validRecords([], index), []);
+  const useful = { title: 'ㄱ', url: 'notes/test/', tags: [0, '한글'], content: {} };
+  assert.deepEqual(validRecords([...bad, useful], index), [{
+    title: 'ㄱ', url: 'https://example.org/homelab-notes/notes/test/', section: '',
+    summary: '', content: '', tags: ['한글'],
+  }]);
+});
+
+test('matching folds keyboard variants and keeps meaningful joiners', () => {
+  const title = 'یک می\u200cشود 👩🏽‍💻 １２３ 備份';
+  const { matches } = searchRecords([{ title }], 'يك می\u200cشود 👩🏽‍💻 123 備');
+  assert.equal(matches[0].record.title, title);
+  assert.notEqual(normalise('می\u200cشود'), normalise('میشود'));
+  assert.equal(normalise('İ'), 'i');
+});
+
+test('preview boundaries preserve both halves of a Unicode character', () => {
+  const content = '😀'.repeat(23) + 'x' + '찾기!' + '😀'.repeat(50);
+  const { matches } = searchRecords([{ title: '기록', content }], '찾기');
+  assert.match(matches[0].description, /찾기/);
+  assert.doesNotMatch(matches[0].description, /[\uD800-\uDFFF]/u);
+});
+
+test('large indexes keep all matching records in stable order', () => {
+  const many = Array.from({ length: 1007 }, (_, id) => ({ title: '항목 ' + id, tags: ['backup'] }));
+  const { matches } = searchRecords(many, '항목 백업');
+  assert.equal(matches.length, many.length);
+  assert.equal(matches.at(-1).record, many.at(-1));
 });

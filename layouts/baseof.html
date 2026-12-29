@@ -42,8 +42,10 @@
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "index.xml" | relURL }}">
   <link rel="preload" href="{{ "fonts/instrument-italic.ttf" | relURL }}" as="font" type="font/ttf" crossorigin>
   {{ if .IsHome }}
-  {{ $mask := (resources.Get "art/kingfisher.png").Resize "1100x jpg q93" | fingerprint }}
-  <link rel="preload" as="image" href="{{ $mask.RelPermalink }}" id="bird-density">
+  {{ $bird := resources.Get "art/kingfisher.png" }}
+  {{ $mask := $bird.Resize "1100x jpg q93" | fingerprint }}
+  {{ $preview := $bird.Resize "224x jpg q82" }}
+  <link rel="preload" as="image" href="{{ $mask.RelPermalink }}" id="bird-density" data-preview="{{ $preview.Content | base64Encode }}">
   <style>:root{--study:url("{{ $mask.RelPermalink }}")}</style>
   {{ $landingCSS := slice (resources.Get "css/fonts.css") (resources.Get "css/landing.css") (resources.Get "css/journal.css") | resources.Concat "css/landing-page.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $landingCSS.RelPermalink }}" integrity="{{ $landingCSS.Data.Integrity }}">
@@ -63,8 +65,8 @@
   <script type="module" src="{{ $experience.RelPermalink }}" integrity="{{ $experience.Data.Integrity }}"></script>
   {{ else }}
   {{ if and .IsPage (eq .Section "notes") }}
-  {{/* Hide the static note until the reader mounts, so it never flashes a second layout. */}}
-  <script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('reader-pending');setTimeout(()=>document.documentElement.classList.remove('reader-pending'),2500)}}catch{}</script>
+  {{/* Allow one short handoff. A delayed module must leave the static note readable. */}}
+  <script>try{if(!matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches){document.documentElement.classList.add('reader-pending');setTimeout(()=>document.documentElement.classList.remove('reader-pending'),400)}}catch{}</script>
   {{ $reader := resources.Get "js/article-page.js" | js.Build (dict "targetPath" "js/article-page.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
   <script type="module" src="{{ $reader.RelPermalink }}" integrity="{{ $reader.Data.Integrity }}"></script>
   {{ end }}
@@ -83,6 +85,14 @@
   {{ if not .IsHome }}
   {{ if not $tour }}{{ partial "footer.html" . }}{{ end }}
   {{ partial "search-dialog.html" . }}
+  {{ if or $tour (and .IsPage (eq .Section "notes")) }}
+  <div class="reader-notice" role="region" aria-label="글 열기" hidden>
+    <p id="reader-message" role="status"></p>
+    <button type="button" data-reader-retry aria-describedby="reader-message">다시 시도</button>
+    <a data-reader-direct>일반 링크로 열기</a>
+    <button type="button" data-reader-dismiss aria-describedby="reader-message">닫기</button>
+  </div>
+  {{ end }}
   {{ end }}
 </body>
 </html>

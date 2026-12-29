@@ -1,0 +1,8 @@
+{{- /* One immutable order per section for list numbers and adjacent notes.
+      Build with the same ByDate tie-breaking as the archives. */ -}}
+{{- $pages := (where site.RegularPages "Section" .).ByDate -}}
+{{- $positions := collections.NewScratch -}}
+{{- range $i, $p := $pages -}}
+  {{- $positions.SetInMap "numbers" $p.RelPermalink (add $i 1) -}}
+{{- end -}}
+{{- return (dict "pages" $pages "numbers" ($positions.Get "numbers" | default dict)) -}}

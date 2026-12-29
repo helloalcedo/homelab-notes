@@ -1,4 +1,7 @@
 /* Particles settle into the article's actual glyphs before the HTML takes over. */
+/* The overlay also relies on the base stylesheet for layout and contrast.
+   A missing base theme resolves this property to the empty string. */
+:root { --reader-ready: var(--bg); }
 .reader-open { overflow: hidden; }
 .reader-open .story-header,.reader-open .story-navigation,.reader-open .story-scene { opacity: var(--reader-home-opacity, 0)!important; pointer-events: none!important; transition: none!important; }
 .reader-open #story-particles { z-index: 22; pointer-events: none; }
@@ -39,6 +42,40 @@
 [data-reader-link][aria-busy="true"],[data-reader-page][aria-busy="true"] { cursor: progress; }
 [data-reader-page][aria-busy="true"] { color: var(--accent); border-color: var(--line); }
 [data-reader-link][aria-busy="true"] .note-open { color: var(--accent); }
+/* A failed fetch leaves the current article and scroll position intact. */
+.reader-notice:not([hidden]) { display: flex; }
+.reader-notice {
+  position: fixed;
+  z-index: 60;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom)) 0;
+  width: min(31rem, 100% - 32px);
+  max-height: 60vh;
+  max-height: 60dvh;
+  overflow: auto;
+  margin-inline: auto;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  padding: 1rem 1.25rem .5rem;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--muted);
+  font: .9375rem/1.6 var(--sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.reader-notice p { flex: 1 0 100%; margin: 0 0 .25rem; }
+.reader-notice:has([data-reader-retry][hidden]) { padding-block: .5rem; }
+.reader-notice:has([data-reader-retry][hidden]) p { flex: 1 1 auto; margin: 0; }
+.reader-notice :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; }
+.reader-notice :is(button, a):focus-visible { outline-offset: 1px; }
+.reader-notice [data-reader-retry],.reader-notice a { text-decoration: underline; text-underline-offset: .3em; }
+.reader-notice [data-reader-dismiss] { margin-inline-start: auto; min-width: 44px; justify-content: end; color: var(--muted); }
+.reader-notice [data-reader-dismiss]:hover { color: var(--accent); }
+@media(max-width: 370px) {
+ .reader-notice { column-gap: .875rem; padding-inline: 1rem; }
+}
+@media print { .reader-notice { display: none; } }
 @media(max-width:700px) {
  .reader-toolbar { padding-inline: 20px; }
  .reader-toolbar:has(.reader-pages) { gap: 8px; }

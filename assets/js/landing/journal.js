@@ -81,7 +81,8 @@ export function drawJournal(motion) {
   const canvas = document.createElement('canvas');
   canvas.id = 'ink-layer';
   canvas.setAttribute('aria-hidden', 'true');
-  const ink = inkRenderer(canvas);
+  let ink;
+  try { ink = inkRenderer(canvas); } catch { return; }
   if (!ink) return;
   stage.append(canvas);
   let scatter, raf = 0, timer;
@@ -97,7 +98,22 @@ export function drawJournal(motion) {
     ink.paint();
   }
 
+  function showText() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    scatter = null;
+    canvas.style.visibility = 'hidden';
+    journal.classList.remove('drawn');
+    journal.querySelectorAll('.inked').forEach(e => e.classList.remove('inked'));
+  }
+
+  let lost = false;
   function layout() {
+    if (lost) return;
+    try { paintLayout(); } catch { showText(); }
+  }
+
+  function paintLayout() {
     const box = canvas.getBoundingClientRect();
     if (!box.width || !box.height) return;
     // Bound both total pixels and the longest dimension for large text zoom.
@@ -108,6 +124,7 @@ export function drawJournal(motion) {
     scatter = new Scatter(points, 5, Math.min(104, Math.max(62, box.width * .081)));
     ink.set(box.width, box.height);
     draw();
+    canvas.style.visibility = '';
     journal.classList.add('drawn');
     journal.querySelectorAll('[data-ink]').forEach(e => e.classList.add('inked'));
   }
@@ -136,20 +153,29 @@ export function drawJournal(motion) {
   const leave = () => scatter?.leave();
   stage.addEventListener('pointerleave', leave);
   stage.addEventListener('pointercancel', leave);
+  stage.addEventListener('lostpointercapture', leave);
   addEventListener('scroll', leave, { passive: true });
   addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  new IntersectionObserver(([entry]) => {
+  if (typeof IntersectionObserver === 'function') new IntersectionObserver(([entry]) => {
     if (entry.intersectionRatio < .001) stop();
   }, { threshold: .001 }).observe(stage);
-  motion.addEventListener('change', stop);
+  motion.addEventListener?.('change', stop);
   addEventListener('blur', stop);
-  const resize = new ResizeObserver(() => {
+  canvas.addEventListener('contextlost', () => { lost = true; showText(); });
+  canvas.addEventListener('contextrestored', () => { lost = false; layout(); });
+  const resize = () => {
     clearTimeout(timer);
     if (!scatter) layout();
     else timer = setTimeout(layout, 90);
-  });
-  resize.observe(journal);
-  resize.observe(canvas);
-  document.fonts.addEventListener('loadingdone', layout);
+  };
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(resize);
+    observer.observe(journal);
+    observer.observe(canvas);
+  } else {
+    layout();
+    addEventListener('resize', resize);
+  }
+  document.fonts?.addEventListener?.('loadingdone', layout);
 }

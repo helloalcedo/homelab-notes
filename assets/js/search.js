@@ -5,7 +5,33 @@ const aliases = [
   ['hugo', '휴고'], ['velog', '벨로그'], ['github', '깃허브'], ['git', '깃'],
 ];
 
-export const normalise = value => String(value || '').normalize('NFKC').toLowerCase();
+// Keep original strings for display. Fold keyboard variants only while matching.
+export const normalise = value => String(value ?? '').normalize('NFKC')
+  .replace(/İ/g, 'i').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+
+// Ignore an incomplete row without losing good results or advertising a
+// different result count. Reject an unusable index so a retry can replace it.
+export function validRecords(data, indexURL) {
+  if (!Array.isArray(data)) return null;
+  const base = new URL('.', indexURL);
+  const records = [];
+  for (const row of data) {
+    if (!row || typeof row.title !== 'string' || !row.title.trim() ||
+        typeof row.url !== 'string' || !row.url.trim()) continue;
+    let url;
+    try { url = new URL(row.url, base); } catch { continue; }
+    if (url.origin !== base.origin || url.protocol !== base.protocol ||
+        !url.pathname.startsWith(base.pathname) || url.username || url.password) continue;
+    records.push({
+      title: row.title, url: url.href,
+      section: typeof row.section === 'string' ? row.section : '',
+      summary: typeof row.summary === 'string' ? row.summary : '',
+      content: typeof row.content === 'string' ? row.content : '',
+      tags: Array.isArray(row.tags) ? row.tags.filter(tag => typeof tag === 'string') : [],
+    });
+  }
+  return data.length && !records.length ? null : records;
+}
 
 function excerpt(content, terms) {
   // Keep headings, separate paragraphs and the preceding sentence out of the preview.
@@ -21,14 +47,17 @@ function excerpt(content, terms) {
     const cut = index - start > 36;
     if (cut) start = Math.max(start, before.lastIndexOf(' ', index - 24) + 1, index - 36);
     const stop = text.slice(index).search(/[.!?](?: |$)/);
-    const end = index + (stop < 0 ? 56 : Math.min(56, stop + 1));
+    let end = index + (stop < 0 ? 56 : Math.min(56, stop + 1));
+    // Neither edge of an excerpt should split a surrogate pair.
+    if (/[\uDC00-\uDFFF]/.test(text[start])) start--;
+    if (/[\uDC00-\uDFFF]/.test(text[end])) end++;
     return (cut ? '…' : '') + text.slice(start, end).trim() + (end < text.length && (stop < 0 || stop >= 56) ? '…' : '');
   }
   return '';
 }
 
 export function searchRecords(records, query) {
-  const terms = normalise(query).trim().split(/\s+/).filter(Boolean);
+  const terms = [...new Set(normalise(query).trim().split(/\s+/).filter(Boolean))];
   const groups = terms.map(term => aliases.find(group => group.includes(term)) || [term]);
   const words = [...new Set(groups.flat())];
   const matches = [];

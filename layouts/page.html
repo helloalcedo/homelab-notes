@@ -26,12 +26,12 @@
   </header>
   <div class="article-layout">
     {{ if $hasTOC }}
-    <aside class="toc">
+    <div class="toc">
       <details>
         <summary>이 글의 순서</summary>
-        {{ .TableOfContents }}
+        {{ replace .TableOfContents "<nav " `<nav aria-label="이 글의 순서" ` | safeHTML }}
       </details>
-    </aside>
+    </div>
     {{ end }}
     <div class="article-body">
       <div class="prose">{{ .Content }}</div>

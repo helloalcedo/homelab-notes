@@ -8,7 +8,10 @@ const chapters = [...document.querySelectorAll('#story-navigation [data-scene]')
 const navigation = document.querySelector('#story-navigation');
 const readout = document.querySelector('[data-depth-readout]');
 const header = document.querySelector('.story-header');
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+// A fixed stage cannot fit the text, links and navigation on the shortest
+// displays. Let all six chapters scroll normally until there is room again.
+const compact = matchMedia('(max-height: 310px), (max-width: 479px) and (max-height: 519px)');
 // Where each chapter is fully formed, and the end of the scroll track.
 const stops = [0, 1.42, 2.46, 3.44, 4.6, 5.3];
 const end = 5.82;
@@ -78,6 +81,7 @@ function apply(value) {
     panel.setAttribute('aria-hidden', String(!accessible));
   });
   if (current !== scene || !ready) {
+    reader?.leaveScene();
     current = scene;
     chapters.forEach((link, index) => index === scene ? link.setAttribute('aria-current', 'step') : link.removeAttribute('aria-current'));
   }
@@ -129,7 +133,16 @@ function readScroll() {
   target = clamp(scrollY / maxScroll() * end, 0, end);
 }
 function requestUpdate() {
-  if (!enhanced || suspended || resizing) return;
+  if (suspended || resizing) return;
+  if (!enhanced) {
+    // Remember the chapter *before* enlarging the viewport. Each previous
+    // chapter grows on rotation, so the old scroll offset no longer identifies it.
+    if (compact.matches || experience.metrics.renderer === 'static') {
+      const visible = panels.findIndex(panel => panel.getBoundingClientRect().bottom > innerHeight * .4);
+      if (visible >= 0) current = visible;
+    }
+    return;
+  }
   readScroll();
   resizeDestination = null;
   if (!loop) {
@@ -164,6 +177,12 @@ function goToScene(scene, { history = true, focus = false, instant = false } = {
   else requestUpdate();
 }
 function fallback() {
+  reader?.leaveScene();
+  experience?.pause();
+  cancelAnimationFrame(loop);
+  loop = 0;
+  clearTimeout(hashTimer);
+  pendingFocus = resizeDestination = null;
   enhanced = false;
   window.history.scrollRestoration = 'auto';
   root.classList.remove('immersive-ready');
@@ -176,20 +195,42 @@ function fallback() {
     panel.style.removeProperty('--out');
     panel.classList.remove('is-active');
   });
-  panels[current]?.scrollIntoView({ behavior: 'instant' });
+  const focused = document.activeElement;
+  if (panels[current]?.contains(focused)) focused.scrollIntoView({ behavior: 'instant', block: 'center' });
+  else panels[current]?.scrollIntoView({ behavior: 'instant' });
 }
 function enhance() {
-  const visible = panels.reduce((best, panel, index) => Math.abs(panel.getBoundingClientRect().top) < Math.abs(panels[best].getBoundingClientRect().top) ? index : best, 0);
+  const focused = panels.findIndex(panel => panel.contains(document.activeElement));
+  const visible = focused >= 0 ? focused : current;
+  ready = false;
   root.classList.add('immersive-ready');
   enhanced = true;
   window.history.scrollRestoration = 'manual';
   experience.resize(layout());
+  experience.start();
   scrollTo({ top: maxScroll() * stops[visible] / end, behavior: 'instant' });
   settle();
 }
 
+function syncStage() {
+  // An open article owns scrolling until the visitor closes it.
+  if (reader.active) { experience.resize(layout()); reader.resize(); return; }
+  if (compact.matches || experience.metrics.renderer === 'static') {
+    if (enhanced) fallback();
+    else if (document.activeElement?.matches('#story-query')) {
+      document.activeElement.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  } else if (!enhanced) enhance();
+  else {
+    experience.resize(layout());
+    scrollTo({ top: maxScroll() * (resizeDestination ?? resizeProgress) / end, behavior: 'instant' });
+    settle();
+  }
+}
+
 async function initialize() {
-  if (!canvas || !panels.length) return;
+  if (!canvas || !panels.length || getComputedStyle(canvas).position !== 'fixed' ||
+      !getComputedStyle(root).getPropertyValue('--bg')) return;
   const initial = hashScene();
   if (initial >= 0) current = initial;
   try {
@@ -224,21 +265,22 @@ async function initialize() {
       restoreHome(record) {
         const scene = location.pathname === homePath ? Math.max(0, hashScene()) : record.scene;
         const destination = scene === record.scene ? record.progress : stops[scene];
-        if (experience.metrics.renderer === 'static') { current = scene; fallback(); return; }
+        if (compact.matches || experience.metrics.renderer === 'static') { current = scene; fallback(); return; }
         experience.resize(layout());
         scrollTo({ top: maxScroll() * destination / end, behavior: 'instant' });
         settle();
       },
     });
 
+    if (compact.matches) fallback();
     document.querySelectorAll('a[data-scene]').forEach(link => link.addEventListener('click', event => {
       if (!enhanced || suspended || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       goToScene(Number(link.dataset.scene), { focus: event.detail === 0 });
     }));
     addEventListener('scroll', requestUpdate, { passive: true });
-    addEventListener('hashchange', () => { if (reader.active || reader.loading || location.pathname !== homePath) return; const scene = hashScene(); if (scene >= 0) goToScene(scene, { history: false, instant: true }); });
-    addEventListener('popstate', () => { if (reader.active || reader.loading || location.pathname !== homePath) return; const scene = hashScene(); goToScene(scene >= 0 ? scene : 0, { history: false, instant: true }); });
+    addEventListener('hashchange', () => { if (!enhanced || reader.active || reader.loading || location.pathname !== homePath) return; const scene = hashScene(); if (scene >= 0) goToScene(scene, { history: false, instant: true }); });
+    addEventListener('popstate', () => { if (!enhanced || reader.active || reader.loading || location.pathname !== homePath) return; const scene = hashScene(); goToScene(scene >= 0 ? scene : 0, { history: false, instant: true }); });
     addEventListener('resize', () => {
       // Resize can clamp scrollY before its scroll event arrives. Keep the last
       // scene position until layout is rebuilt instead of treating that as input.
@@ -247,36 +289,34 @@ async function initialize() {
       clearTimeout(resizing);
       resizing = setTimeout(() => {
         resizing = 0;
-        const destination = resizeDestination ?? resizeProgress;
+        syncStage();
         resizeDestination = null;
-        if (!enhanced) return;
-        if (reader.active) { experience.resize(layout()); reader.resize(); return; }
-        experience.resize(layout());
-        scrollTo({ top: maxScroll() * destination / end, behavior: 'instant' });
-        settle();
       }, 140);
     });
     document.fonts.ready.then(() => { if (enhanced) { experience.resize(layout()); if (reader.active) reader.resize(); else settle(); } });
     document.addEventListener('themechange', event => experience.setTheme(event.detail));
-    const onMotion = () => { experience.setReducedMotion(motion.matches); settle(); };
+    const onMotion = () => { experience.setReducedMotion(motion.matches); if (enhanced && !suspended) settle(); };
     if (motion.addEventListener) motion.addEventListener('change', onMotion);
     else motion.addListener?.(onMotion);
     canvas.addEventListener('particlestatechange', () => {
-      if (!experience) return;
       if (reader.active) { reader.resize(); return; }
-      if (experience.metrics.renderer === 'static') fallback();
-      else if (!enhanced) enhance();
+      if (enhanced && experience.metrics.renderer === 'static') fallback();
+      else if (!enhanced && !compact.matches && experience.metrics.renderer !== 'static') enhance();
     });
     addEventListener('pointermove', event => {
-      if (suspended || event.pointerType === 'touch' || document.querySelector('dialog[open]')) return;
+      if (!enhanced || suspended || event.pointerType === 'touch' || document.querySelector('dialog[open]')) return;
       experience.setPointer(event.clientX, event.clientY);
     }, { passive: true });
     addEventListener('pointerout', event => { if (!event.relatedTarget) experience.clearPointer(); }, { passive: true });
-    addEventListener('pointerdown', event => {
-      if (suspended || event.button !== 0 || event.target.closest('a,button,input,dialog')) return;
+    // A completed click covers taps too. A native swipe, pinch or cancelled
+    // touch never launches a ripple or leaves a displaced pointer behind.
+    addEventListener('click', event => {
+      if (!enhanced || motion.matches || suspended || event.button !== 0 || event.target.closest('a,button,input,dialog,.reader-notice')) return;
       experience.pulse(event.clientX, event.clientY, 1.1);
     }, { passive: true });
-    addEventListener('pointerup', event => { if (event.pointerType === 'touch') experience.clearPointer(); }, { passive: true });
+    for (const type of ['blur', 'pointercancel', 'lostpointercapture']) {
+      addEventListener(type, () => experience.clearPointer(), { passive: true });
+    }
     // Hover and focus light up the particle drawing that frames the control.
     const bindHighlight = (element, name, events = ['pointerenter', 'pointerleave', 'focusin', 'focusout']) => {
       if (!element) return;
@@ -288,7 +328,7 @@ async function initialize() {
     };
     bindHighlight(document.querySelector('[data-particle-final]'), 'pill');
     addEventListener('keydown', event => {
-      if (!enhanced || suspended || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
+      if (!enhanced || suspended || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]')) return;
       if (event.target.isContentEditable || event.target.closest('input,textarea,select,button,a')) return;
       const destination = { ArrowDown: current + 1, PageDown: current + 1, ArrowUp: current - 1, PageUp: current - 1, Home: 0, End: 5 }[event.key];
       if (destination === undefined) return;

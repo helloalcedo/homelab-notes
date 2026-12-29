@@ -1,0 +1,10 @@
+{{- $id := cond .page "page-search" "site-search" -}}
+<label class="visually-hidden" for="{{ $id }}">프로젝트와 노트 검색</label>
+<input id="{{ $id }}" type="search" dir="auto" autocomplete="off" placeholder="프로젝트와 노트 검색" aria-controls="{{ $id }}-results" aria-describedby="{{ $id }}-status" data-search-input{{ if .page }} disabled{{ end }}>
+<p class="search-status" id="{{ $id }}-status" role="status" data-search-status>{{ if .page }}검색창을 사용할 수 없다면 아래 ‘모든 기록’에서 글을 고르세요.{{ end }}</p>
+<div class="search-recovery" data-search-recovery hidden>
+  <button class="search-action" type="button" data-search-retry>다시 시도</button>
+  {{ if not .page }}<a class="search-action" href="{{ "search/" | relURL }}">모든 기록 보기</a>{{ end }}
+</div>
+<ul class="search-results" id="{{ $id }}-results" data-search-results></ul>
+<button class="search-action" type="button" data-search-more hidden>검색 결과 더 보기</button>

@@ -1,4 +1,4 @@
-import { normalise, searchRecords } from './search.js';
+import { setupSearch } from './search-ui.js';
 
 (() => {
   'use strict';
@@ -12,7 +12,7 @@ import { normalise, searchRecords } from './search.js';
     try { localStorage.setItem('alcedo-theme', theme); } catch { /* Storage may be disabled. */ }
     document.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
   };
-  if (themeButton) {
+  if (themeButton && getComputedStyle(root).getPropertyValue('--bg')) {
     themeButton.hidden = false;
     applyTheme(root.dataset.theme || 'ink');
     let changing = false;
@@ -61,151 +61,7 @@ import { normalise, searchRecords } from './search.js';
     onScroll();
   }
 
-  const dialog = document.querySelector('#search-dialog');
-  const input = dialog?.querySelector('[data-search-input]');
-  let indexPromise;
-  const loadIndex = () => {
-    if (!indexPromise) {
-      indexPromise = fetch(document.body.dataset.searchIndex)
-        .then(response => {
-          if (!response.ok) throw new Error('Search index unavailable');
-          return response.json();
-        })
-        .catch(error => { indexPromise = undefined; throw error; });
-    }
-    return indexPromise;
-  };
-  /** Append text to a node, wrapping every occurrence of the query words in <mark>. */
-  const highlight = (element, text, words) => {
-    const source = String(text || '').normalize('NFKC');
-    const lower = normalise(source);
-    const ranges = [];
-    for (const word of words) {
-      if (!word) continue;
-      let from = 0;
-      for (let at = lower.indexOf(word, from); at >= 0; at = lower.indexOf(word, from)) {
-        ranges.push([at, at + word.length]);
-        from = at + word.length;
-      }
-    }
-    ranges.sort((a, b) => a[0] - b[0]);
-    let cursor = 0;
-    for (const [start, end] of ranges) {
-      if (start < cursor) continue;
-      if (start > cursor) element.append(source.slice(cursor, start));
-      const mark = document.createElement('mark');
-      mark.textContent = source.slice(start, end);
-      element.append(mark);
-      cursor = end;
-    }
-    if (cursor < source.length) element.append(source.slice(cursor));
-  };
-  const bindSearch = container => {
-    const field = container.querySelector('[data-search-input]');
-    field.disabled = false;
-    const status = container.querySelector('[data-search-status]');
-    const list = container.querySelector('[data-search-results]');
-    const isPage = container.matches('[data-search-page]');
-    const hint = '두 단어를 모두 찾으려면 ‘Git 복원’처럼 띄어 쓰세요.';
-    status.textContent = hint;
-    let revision = 0;
-    const render = async () => {
-      const current = ++revision;
-      const query = field.value.trim();
-      list.replaceChildren();
-      if (!query) {
-        status.textContent = hint;
-        return;
-      }
-      status.textContent = '프로젝트와 노트를 검색하고 있습니다.';
-      try {
-        const records = await loadIndex();
-        if (current !== revision) return;
-        const { words, matches } = searchRecords(records, query);
-        if (!matches.length) {
-          status.textContent = '일치하는 글이 없습니다. ‘복원’처럼 짧은 단어로 다시 검색해 보세요.';
-          return;
-        }
-        const results = matches.slice(0, 30);
-        status.textContent = matches.length > results.length
-          ? `검색 결과 ${matches.length}건 중 ${results.length}건을 표시합니다. 단어를 추가해 결과를 좁혀 보세요.`
-          : `검색 결과 ${matches.length}건`;
-        for (const { record, description } of results) {
-          const url = new URL(record.url, location.href);
-          if (url.origin !== location.origin) continue;
-          const li = document.createElement('li');
-          const link = document.createElement('a');
-          link.href = url.href;
-          const section = document.createElement('span'); section.textContent = record.section;
-          const title = document.createElement('strong'); highlight(title, record.title, words);
-          const preview = document.createElement('p'); highlight(preview, description, words);
-          link.append(section, title, preview); li.append(link); list.append(li);
-        }
-      } catch {
-        if (current !== revision) return;
-        status.textContent = isPage
-          ? '검색 자료를 불러오지 못했습니다. 다시 입력하거나 아래 ‘모든 기록’에서 찾아보세요.'
-          : '검색 자료를 불러오지 못했습니다. 다시 입력하거나 창을 닫고 Projects 또는 Notes를 열어 보세요.';
-      }
-    };
-    field.addEventListener('input', () => {
-      if (isPage) {
-        const url = new URL(location.href);
-        const query = field.value.trim();
-        if (query) url.searchParams.set('q', query);
-        else url.searchParams.delete('q');
-        if (url.href !== location.href) history.replaceState(history.state, '', url);
-      }
-      render();
-    });
-    field.addEventListener('keydown', event => {
-      if (event.isComposing) return;
-      if (event.key === 'ArrowDown') { event.preventDefault(); list.querySelector('a')?.focus(); }
-      if (event.key === 'Enter') { event.preventDefault(); list.querySelector('a')?.click(); }
-    });
-    // Arrow keys walk the results; Escape or ArrowUp from the first returns to the field.
-    list.addEventListener('keydown', event => {
-      const links = [...list.querySelectorAll('a')];
-      const index = links.indexOf(document.activeElement);
-      if (index < 0) return;
-      if (event.key === 'ArrowDown') { event.preventDefault(); links[Math.min(links.length - 1, index + 1)].focus(); }
-      if (event.key === 'ArrowUp') { event.preventDefault(); (index === 0 ? field : links[index - 1]).focus(); }
-    });
-    return render;
-  };
-  if (dialog && typeof dialog.showModal === 'function') {
-    bindSearch(dialog);
-    const openSearch = () => { if (!dialog.open) dialog.showModal(); input.focus(); };
-    document.querySelectorAll('[data-search-open]').forEach(link => link.addEventListener('click',event => { event.preventDefault(); openSearch(); }));
-    dialog.querySelector('[data-search-close]').addEventListener('click',() => dialog.close());
-    dialog.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { event.preventDefault(); dialog.close(); }
-    });
-    dialog.addEventListener('click',event => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-    });
-    document.addEventListener('keydown',event => {
-      const editing = event.target.isContentEditable || event.target.closest('input, textarea, select');
-      if (((event.code === 'KeyK' || event.key.toLowerCase() === 'k') && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !editing && !event.metaKey && !event.ctrlKey && !event.altKey)) {
-        event.preventDefault(); openSearch();
-      }
-    });
-  }
-  const searchPage = document.querySelector('[data-search-page]');
-  if (searchPage) {
-    const render = bindSearch(searchPage);
-    const field = searchPage.querySelector('[data-search-input]');
-    const restoreQuery = () => {
-      field.value = new URLSearchParams(location.search).get('q') || '';
-      render();
-    };
-    restoreQuery();
-    if (!field.value && matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true });
-    addEventListener('pageshow', event => { if (event.persisted) restoreQuery(); });
-    addEventListener('popstate', restoreQuery);
-  }
+  setupSearch();
 
   /** Reading progress and the current table-of-contents entry for one article view. */
   function trackReading(container) {
@@ -223,14 +79,15 @@ import { normalise, searchRecords } from './search.js';
     let ticking = false;
     let beside;
     let current = links.findIndex(link => link.classList.contains('is-active'));
+    const stop = () => {
+      target.removeEventListener('scroll', request);
+      removeEventListener('resize', request);
+      observer?.disconnect();
+    };
+    article.addEventListener('articledetach', stop, { once: true });
     const update = () => {
       ticking = false;
-      if (!article.isConnected) {
-        target.removeEventListener('scroll', request);
-        removeEventListener('resize', request);
-        observer?.disconnect();
-        return;
-      }
+      if (!article.isConnected) return stop();
       // Only change the disclosure on a layout switch, preserving the reader's
       // choice when the browser chrome, fonts or article height change.
       if (details) {
@@ -274,7 +131,7 @@ import { normalise, searchRecords } from './search.js';
       }
     };
     const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    const observer = 'ResizeObserver' in window ? new ResizeObserver(request) : null;
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(request) : null;
     observer?.observe(article);
     // The incoming wrapper changes from a viewport to a content-sized block
     // on adoption, even when the two articles have the same width.
@@ -282,6 +139,20 @@ import { normalise, searchRecords } from './search.js';
     target.addEventListener('scroll', request, { passive: true });
     addEventListener('resize', request, { passive: true });
     update();
+  }
+
+  async function copy(button, text, onFailure) {
+    if (button.hasAttribute('aria-busy')) return;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      if (button.isConnected) onFailure();
+      return false;
+    } finally {
+      button.removeAttribute('aria-busy');
+    }
   }
 
   function enhanceArticle(container) {
@@ -302,7 +173,6 @@ import { normalise, searchRecords } from './search.js';
       block.prepend(label);
     });
     trackReading(container);
-    if (!navigator.clipboard?.writeText) return;
     container.querySelectorAll('.prose .highlight').forEach(block => {
       if (block.querySelector('.code-copy')) return;
       const code = block.querySelector('pre code'); if (!code) return;
@@ -314,11 +184,30 @@ import { normalise, searchRecords } from './search.js';
       if (!status.parentElement) block.append(status);
       let reset;
       button.addEventListener('click',async () => {
+        if (button.hasAttribute('aria-busy')) return;
         clearTimeout(reset);
+        button.textContent = '복사';
         status.textContent = '';
-        try { await navigator.clipboard.writeText(code.textContent); button.textContent = '복사됨'; status.textContent = '코드를 복사했습니다.'; }
-        catch { button.textContent = '직접 선택해 복사'; status.textContent = '코드를 복사하지 못했습니다. 직접 선택해 복사해 주세요.'; }
-        reset = setTimeout(() => { button.textContent = '복사'; status.textContent = ''; },2200);
+        status.classList.add('visually-hidden');
+        const copied = await copy(button, code.textContent, () => {
+          // A denied or missing Clipboard API should still leave usable text.
+          const selection = window.getSelection();
+          selection?.selectAllChildren(code);
+          status.classList.remove('visually-hidden');
+          status.textContent = selection && !selection.isCollapsed
+            ? '코드를 선택했습니다. 기기의 복사 기능을 사용해 주세요.'
+            : '코드를 직접 선택해 복사해 주세요.';
+        });
+        if (!button.isConnected) return;
+        if (copied) {
+          button.textContent = '복사됨';
+          status.textContent = '코드를 복사했습니다.';
+        }
+        reset = setTimeout(() => {
+          button.textContent = '복사';
+          status.textContent = '';
+          status.classList.add('visually-hidden');
+        }, copied ? 2200 : 8000);
       });
       block.append(button);
     });
@@ -328,8 +217,11 @@ import { normalise, searchRecords } from './search.js';
       button.hidden = false;
       button.addEventListener('click',async () => {
         const status = container.querySelector('[data-copy-status]');
-        try { await navigator.clipboard.writeText(document.querySelector('link[rel="canonical"]').href); status.textContent = '글 주소를 복사했습니다.'; }
-        catch { status.textContent = '주소창에서 글 주소를 복사해 주세요.'; }
+        const url = document.querySelector('link[rel="canonical"]').href;
+        const copied = await copy(button, url, () => {
+          status.textContent = '주소창에서 글 주소를 복사해 주세요.';
+        });
+        if (copied) status.textContent = '글 주소를 복사했습니다.';
       });
     });
   }

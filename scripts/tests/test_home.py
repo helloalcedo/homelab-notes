@@ -1,11 +1,13 @@
 """Build the real templates against isolated publishing scenarios."""
 
+import base64
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from html import unescape
 from html.parser import HTMLParser
 
 
@@ -60,6 +62,8 @@ class NavigationAndTour(unittest.TestCase):
         self.build()
         html = (self.site / "public" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="flight"', html)
+        preview = html.split('data-preview="', 1)[1].split('"', 1)[0]
+        self.assertTrue(base64.b64decode(unescape(preview), validate=True).startswith(b"\xff\xd8\xff"))
         self.assertIn('<summary aria-controls="destinations">', html)
         cover, reading = html.split('id="reading"', 1)
         self.assertIn('href="#reading" aria-label="아래 기록으로 이동"', cover)
@@ -128,6 +132,49 @@ class NavigationAndTour(unittest.TestCase):
             for name in ("archive-count", "tag-filter", "record-list"):
                 self.assertNotIn(f'class="{name}"', html)
 
+        search = (self.site / "public/search/index.html").read_text(encoding="utf-8")
+        self.assertIn("아직 공개한 기록이 없습니다.", search)
+        self.assertNotIn('id="page-search"', search)
+        tour = (self.site / "public/tour/index.html").read_text(encoding="utf-8")
+        self.assertIn("아직 공개한 프로젝트가 없습니다.", tour)
+        self.assertIn("공개 노트가 없습니다.", tour)
+        self.assertNotIn("data-reader-link", tour)
+
+    def test_search_has_a_static_list_without_the_index_or_javascript(self):
+        self.add_record("projects", "one", 1)
+        self.add_record("notes", "two", 2)
+        source = self.site / "content/notes/two.md"
+        source.write_text(source.read_text().replace('"two"', '"<b>記録</b> 👩🏽‍💻 یادداشت"'))
+        self.build()
+        html = (self.site / "public/search/index.html").read_text(encoding="utf-8")
+        form, static_list = html.split('class="search-index-heading"', 1)
+        self.assertIn("data-search-input disabled", form)
+        self.assertIn('aria-describedby="page-search-status"', form)
+        self.assertIn('href="/homelab-notes/projects/one/"', static_list)
+        self.assertIn('href="/homelab-notes/notes/two/"', static_list)
+        self.assertIn('&lt;b&gt;記録&lt;/b&gt; 👩🏽‍💻 یادداشت', static_list)
+        self.assertNotIn("<b>記録</b>", static_list)
+
+    def test_archive_numbers_and_adjacent_notes_share_the_same_order(self):
+        self.add_record("projects", "unrelated", 2)
+        for slug, day in (("last", 3), ("one", 1), ("other", 1), ("middle", 2)):
+            self.add_record("notes", slug, day)
+        self.build()
+        notes = self.site / "public/notes"
+        archive = (notes / "index.html").read_text(encoding="utf-8")
+        rows = archive.split('class="note-row"')[1:]
+        self.assertEqual(len(rows), 4)
+        ordered = [row.split('href="', 1)[1].split('"', 1)[0] for row in reversed(rows)]
+        self.assertEqual(ordered[-2:], ["/homelab-notes/notes/middle/", "/homelab-notes/notes/last/"])
+        for i, url in enumerate(ordered):
+            self.assertIn(f'class="row-index">0{i+1}</span>', rows[-i-1])
+            page = (notes / url.rstrip("/").split("/")[-1] / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'data-note-position="{i}" data-note-count="4"', page)
+            if i:
+                self.assertIn(f'href="{ordered[i-1]}" rel="prev"', page)
+            if i + 1 < len(ordered):
+                self.assertIn(f'href="{ordered[i+1]}" rel="next"', page)
+
     def test_notes_filter_only_offers_topics_with_published_notes(self):
         self.add_record("projects", "sample", 1)
         self.add_record("notes", "backup", 2)
@@ -169,8 +216,9 @@ class NavigationAndTour(unittest.TestCase):
         ) + "\n## 설정 {#setup}\n\n본문\n\n## 검증 {#verify}\n")
         self.build()
         html = (self.site / "public" / "notes" / "procedure" / "index.html").read_text(encoding="utf-8")
-        heading, rest = html.split('<aside class="toc">', 1)
-        outline, body = rest.split('</aside>', 1)
+        heading, rest = html.split('<div class="toc">', 1)
+        outline, body = rest.split('</div>', 1)
+        self.assertIn('aria-label="이 글의 순서"', outline)
         self.assertIn('<span>Backup</span>', heading)
         self.assertIn('<p class="article-summary">절차 요약</p>', heading)
         self.assertLess(outline.index('href="#setup"'), outline.index('href="#verify"'))

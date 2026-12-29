@@ -8,8 +8,16 @@ const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
 // quad or sprite is drawn. Dark gaps in the feathers remain empty space.
 export async function densityMap(src) {
   const image = new Image();
-  image.src = src;
-  await image.decode();
+  if (image.decode) {
+    image.src = src;
+    await image.decode();
+  } else {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = src;
+    });
+  }
   const canvas = document.createElement('canvas');
   const n = canvas.width = canvas.height = image.naturalWidth;
   const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -22,6 +30,7 @@ export async function densityMap(src) {
     sum += .78 * luma + .22 * Math.sqrt(luma);
     cdf[i] = sum;
   }
+  if (!(sum > 0)) throw new Error('Empty bird study');
   return { n, cdf, sum };
 }
 
@@ -140,7 +149,8 @@ export function buildCloud(canvas, map, controls) {
   const water = portrait ? [x + w * .456, y + h * .851, Math.min(.61 * w, .36 * h), .152]
                          : [bird[0], y + h * .855, w * .396, .073];
   const compact = Math.min(width, height) <= 540;
-  const ratio = Math.min(devicePixelRatio || 1, compact ? 3 : 2);
+  const ratio = Math.min(devicePixelRatio || 1, compact ? 3 : 2,
+    Math.sqrt(12000000 / (width * height)), 8192 / Math.max(width, height));
   const frame = { width, height, bird, water, portrait, compact, ratio };
   // Keep each point small in physical pixels, even on a high-density phone.
   const density = compact ? .16 * ratio ** 2 : .151 * Math.sqrt(ratio);

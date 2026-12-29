@@ -152,6 +152,7 @@ cover.addEventListener('click', event => {
 });
 cover.addEventListener('pointerleave', resetPointer);
 cover.addEventListener('pointercancel', resetPointer);
+cover.addEventListener('lostpointercapture', resetPointer);
 addEventListener('blur', resetPointer);
 // Leave native scrolling to the compositor. Keep the last full-resolution
 // frame, then resume only if the cover is still on screen.
@@ -172,7 +173,7 @@ function suspend() {
   scatter?.reset();
 }
 function layout() {
-  if (!renderer) return;
+  if (!renderer || !canvas.clientWidth || !canvas.clientHeight) return;
   suspend();
   const frame = buildCloud(canvas, mask, controls);
   canvas.width = Math.round(frame.width * frame.ratio);
@@ -187,6 +188,29 @@ function layout() {
   wake();
 }
 
+function watchCanvas() {
+  if (renderer.mode === 'webgl') {
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      fallback();
+    }, { once: true });
+    return;
+  }
+  // Canvas 2D can lose its backing store under memory pressure, too. The
+  // HTML controls must stay visible until we have painted a complete frame.
+  canvas.addEventListener('contextlost', () => {
+    suspend();
+    renderer = null;
+    delete root.dataset.flight;
+  });
+  canvas.addEventListener('contextrestored', () => {
+    try {
+      renderer = canvasRenderer(canvas);
+      layout();
+    } catch { renderer = null; }
+  });
+}
+
 function fallback() {
   suspend();
   delete root.dataset.flight;
@@ -197,32 +221,45 @@ function fallback() {
   canvas = replacement;
   try {
     renderer = canvasRenderer(canvas);
+    watchCanvas();
     layout();
   } catch {
     renderer = null; // Native disclosure and text remain available with no canvas.
   }
 }
 
+function relayout() {
+  if (!renderer) return;
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(() => {
+    try { layout(); } catch { fallback(); }
+  }, 90);
+}
+
 async function start() {
-  const src = document.querySelector('#bird-density').href;
-  [mask] = await Promise.all([
-    densityMap(src).catch(() => null),
-    document.fonts.load('italic 128px Instrument').catch(() => null),
+  const study = document.querySelector('#bird-density');
+  // The page carries a small copy of the same study. Even when the external
+  // image stalls, it can seed the full set of individual, interactive points.
+  const image = densityMap(study.href).then(data => { mask = data; relayout(); }).catch(() => {});
+  const font = document.fonts?.load('italic 128px Instrument').then(relayout).catch(() => {});
+  let timer;
+  await Promise.race([
+    Promise.all([image, font]),
+    new Promise(resolve => { timer = setTimeout(resolve, 1400); }),
   ]);
+  clearTimeout(timer);
+  if (!mask) {
+    const preview = await densityMap('data:image/jpeg;base64,' + study.dataset.preview);
+    if (!mask) mask = preview;
+  }
   renderer = createRenderer(canvas);
-  canvas.addEventListener('webglcontextlost', event => {
-    event.preventDefault();
-    fallback();
-  }, { once: true });
+  watchCanvas();
   layout();
 }
 
-new ResizeObserver(() => {
-  if (!renderer) return;
-  clearTimeout(sizeTimer);
-  sizeTimer = setTimeout(layout, 90);
-}).observe(cover);
-new IntersectionObserver(([entry]) => {
+if (typeof ResizeObserver === 'function') new ResizeObserver(relayout).observe(cover);
+else addEventListener('resize', relayout);
+if (typeof IntersectionObserver === 'function') new IntersectionObserver(([entry]) => {
   // Shared edges count as intersecting even when the whole cover is above
   // the viewport, including direct visits to #reading.
   visible = entry.intersectionRatio >= .001;
@@ -236,7 +273,7 @@ new IntersectionObserver(([entry]) => {
 document.addEventListener('visibilitychange', () => document.hidden ? suspend() : wake());
 addEventListener('pageshow', () => wake());
 addEventListener('pagehide', suspend);
-motion.addEventListener('change', () => {
+motion.addEventListener?.('change', () => {
   scatter?.reset();
   resetPointer();
 });
@@ -244,9 +281,8 @@ motion.addEventListener('change', () => {
 // Bookmarks shared by the previous six-scene entry still land on their scene.
 if (['#lab', '#work', '#notes', '#stories', '#explore', '#intro'].includes(location.hash)) {
   location.replace(new URL(location.hash, tour.href));
-} else {
-  start().catch(error => {
-    console.warn('Particle rendering fallback', error);
-    fallback();
+} else if (getComputedStyle(cover).position === 'relative') {
+  start().catch(() => {
+    if (mask) fallback();
   }).finally(() => requestAnimationFrame(() => drawJournal(motion)));
 }

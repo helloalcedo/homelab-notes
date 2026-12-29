@@ -1,1 +1,24 @@
-{{ define "main" }}<section class="shell search-page" data-search-page><header class="page-heading"><h1>Search</h1><p>제목과 본문, 태그에서 검색어를 찾습니다.</p></header><label class="visually-hidden" for="page-search">프로젝트와 노트 검색</label><input id="page-search" type="search" autocomplete="off" disabled placeholder="프로젝트와 노트 검색" data-search-input><p class="search-status" data-search-status role="status"><noscript>JavaScript가 꺼져 있어 검색할 수 없습니다. 아래 ‘모든 기록’에서 글을 고르거나 브라우저의 ‘페이지에서 찾기’를 사용하세요.</noscript></p><ul class="search-results" data-search-results></ul><h2 class="search-index-heading">모든 기록</h2><ul class="search-results">{{ range where site.RegularPages "Section" "in" (slice "projects" "notes") }}<li><a href="{{ .RelPermalink }}"><span>{{ .CurrentSection.Title }}</span><strong>{{ .Title }}</strong><p>{{ .Params.summary }}</p></a></li>{{ end }}</ul></section>{{ end }}
+{{ define "main" }}
+<section class="shell search-page" data-search-page>
+  <header class="page-heading">
+    <h1>Search</h1>
+    <p>제목과 본문, 태그에서 검색어를 찾습니다.</p>
+  </header>
+  {{ with where site.RegularPages "Section" "in" (slice "projects" "notes") }}
+    {{ partial "search-controls.html" (dict "page" true) }}
+    <h2 class="search-index-heading">모든 기록</h2>
+    <ul class="search-results">
+      {{ range . }}
+        <li><a href="{{ .RelPermalink }}">
+          <span>{{ .CurrentSection.Title }}</span>
+          <strong dir="auto">{{ .Title }}</strong>
+          {{ with .Params.summary }}<p dir="auto">{{ . }}</p>{{ end }}
+        </a></li>
+      {{ end }}
+    </ul>
+  {{ else }}
+    <p class="empty-list">아직 공개한 기록이 없습니다.</p>
+    <a class="text-link" href="{{ "about/" | relURL }}">홈랩 노트 소개 {{ partial "arrow.html" . }}</a>
+  {{ end }}
+</section>
+{{ end }}

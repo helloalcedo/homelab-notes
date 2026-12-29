@@ -98,6 +98,7 @@ summary .hide { width: 4.25em; }
 
 /* After enhancement every visible mark, including the menu icon, is a point.
    Visibility and focus still belong to the real HTML controls. */
+html:not([data-flight]) #flight { visibility: hidden; }
 html[data-flight] .composition { color: transparent; }
 html[data-flight] .identity { user-select: none; }
 html[data-flight] .composition :is(nav a, summary):focus-visible { outline: none; }

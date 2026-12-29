@@ -10,9 +10,10 @@ export function mountKingfisher(container, { count = 1500, water = false, birdWi
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   container.append(canvas);
-  const context = canvas.getContext('2d');
+  let context;
+  try { context = canvas.getContext('2d'); } catch { /* Optional decoration. */ }
   if (!context) { canvas.remove(); return null; }
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   const design = designSamples();
   const total = design.length / 6;
   const n = Math.min(count, total);
@@ -148,18 +149,27 @@ export function mountKingfisher(container, { count = 1500, water = false, birdWi
 
   layout();
   draw();
-  const observer = new IntersectionObserver(entries => {
-    visible = entries.some(entry => entry.isIntersecting);
-    if (visible) schedule();
-  });
-  observer.observe(container);
+  if (typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(entries => {
+      visible = entries.some(entry => entry.isIntersecting);
+      if (visible) schedule();
+    });
+    observer.observe(container);
+  }
   addEventListener('resize', () => { layout(); draw(); }, { passive: true });
-  addEventListener('pointermove', event => {
+  const clearPointer = () => { pointer.x = pointer.y = -9999; };
+  addEventListener('blur', clearPointer);
+  container.addEventListener('pointerleave', clearPointer);
+  container.addEventListener('pointercancel', clearPointer);
+  container.addEventListener('lostpointercapture', clearPointer);
+  container.addEventListener('pointermove', event => {
+    if (motion.matches || event.pointerType === 'touch') return;
     const box = canvas.getBoundingClientRect();
     pointer.x = event.clientX - box.left;
     pointer.y = event.clientY - box.top;
   }, { passive: true });
-  container.addEventListener('pointerdown', event => {
+  container.addEventListener('click', event => {
+    if (motion.matches || event.button !== 0) return;
     const box = canvas.getBoundingClientRect();
     const x = event.clientX - box.left;
     ripples.push({ x, start: time });

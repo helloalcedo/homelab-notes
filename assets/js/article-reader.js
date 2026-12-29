@@ -1,4 +1,5 @@
 import { captureArticleGlyphs } from './article-glyphs.js';
+import { failureMessage, readResource, ResourceError } from './resource.js';
 import { READER_MOTION, smoother } from './reader-motion.js';
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -14,7 +15,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   const root = document.documentElement;
   const homePath = standalone ? null : location.pathname;
   const homeTitle = document.title;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
   const main = document.querySelector('#main');
   const header = document.querySelector('.story-header,.site-header');
   const skip = document.querySelector('.skip-link');
@@ -26,10 +27,12 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   });
   const cache = new Map();
   const positions = new Map();
-  const status = document.createElement('p');
-  status.className = 'visually-hidden';
-  status.setAttribute('role', 'status');
-  document.body.append(status);
+  const notice = document.querySelector('.reader-notice');
+  const status = notice.querySelector('[role="status"]');
+  const retry = notice.querySelector('[data-reader-retry]');
+  const direct = notice.querySelector('[data-reader-direct]');
+  const dismiss = notice.querySelector('[data-reader-dismiss]');
+  let failedLink;
   let overlay, content, closeButton, toolbar, record, source, pending, turn;
   let amount = 0, phase = 'idle', animation = 0, revision = 0, scrollTimer = 0;
   let savedInert = [];
@@ -120,29 +123,91 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
       if (value !== null) element.setAttribute(attribute, value);
     });
   }
+  function hideNotice() {
+    notice.hidden = true;
+    status.textContent = '';
+    failedLink = null;
+  }
   function cancelPending() {
+    hideNotice();
     if (!pending) return;
     pending.controller.abort();
+    clearTimeout(pending.timer);
     pending.link?.removeAttribute('aria-busy');
     pending = null;
     revision += 1;
     if (!active()) setPhase('idle');
-    status.textContent = '';
   }
-  async function fetchArticle(url, signal) {
+  function dismissNotice() {
+    const link = pending?.link || failedLink;
+    const restoreFocus = notice.contains(document.activeElement);
+    cancelPending();
+    if (restoreFocus) link?.focus({ preventScroll: true });
+    if (active() && new URL(record.articleURL).pathname !== location.pathname) location.reload();
+  }
+  dismiss.addEventListener('click', dismissNotice);
+  retry.addEventListener('click', () => {
+    const link = failedLink;
+    hideNotice();
+    if (!link?.isConnected || link.closest('[inert]')) return;
+    link.focus({ preventScroll: true });
+    link.click();
+  });
+
+  async function fetchArticle(url, controller) {
     const key = url.origin + url.pathname;
     if (cache.has(key)) return cache.get(key);
-    const response = await fetch(key, { signal, credentials: 'same-origin' });
-    const destination = new URL(response.url);
-    if (!response.ok || destination.origin !== location.origin || destination.pathname.replace(/\/$/, '') !== url.pathname.replace(/\/$/, '') || !response.headers.get('content-type')?.includes('text/html')) throw new Error('Article response unavailable');
-    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const html = await readResource(key, 'text/html', controller);
+    const page = new DOMParser().parseFromString(html, 'text/html');
     const article = page.querySelector('article.article');
-    if (!article?.querySelector('h1')) throw new Error('Article not found');
+    if (!article?.querySelector('h1') || !article.querySelector('.back-link')) throw new ResourceError('invalid');
     const data = { article, title: page.title, metadata: {} };
     originalMeta.forEach(({ selector, attribute }) => { data.metadata[selector] = page.querySelector(selector)?.getAttribute(attribute) ?? null; });
     cache.set(key, data);
     if (cache.size > 6) cache.delete(cache.keys().next().value);
     return data;
+  }
+  // Resolve the next article before changing the URL, title or reading position.
+  // Repeated taps share the current request. A different link supersedes it.
+  async function requestArticle(url, link, saved) {
+    if (!saved && pending?.url === url.href) return;
+    cancelPending();
+    const token = ++revision;
+    const controller = new AbortController();
+    link?.setAttribute('aria-busy', 'true');
+    if (!active()) setPhase('loading');
+    const timer = setTimeout(() => {
+      if (token !== revision || saved) return;
+      retry.hidden = direct.hidden = true;
+      dismiss.textContent = '취소';
+      notice.hidden = false;
+      status.textContent = '글을 불러오고 있습니다.';
+    }, 400);
+    pending = { url: url.href, controller, link, timer };
+    try {
+      const data = await fetchArticle(url, controller);
+      if (token !== revision) return;
+      hideNotice();
+      return { token, data };
+    } catch (error) {
+      if (token !== revision) return;
+      // History traversal has already changed the browser's address.
+      if (saved) { location.reload(); return; }
+      if (!active()) setPhase('idle');
+      failedLink = link;
+      direct.href = url.href;
+      retry.hidden = direct.hidden = false;
+      dismiss.textContent = '닫기';
+      notice.hidden = false;
+      status.textContent = failureMessage(error, '글을');
+      if (document.activeElement === link || notice.contains(document.activeElement)) retry.focus({ preventScroll: true });
+    } finally {
+      clearTimeout(timer);
+      if (token === revision) {
+        link?.removeAttribute('aria-busy');
+        pending = null;
+      }
+    }
   }
   function saveScroll() {
     if (phase !== 'reading' || !history.state?.alcedoReader) return;
@@ -187,7 +252,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     if (!pagination || Number(pagination.dataset.noteCount) < 2) return;
     const nav = document.createElement('nav');
     nav.className = 'reader-pages';
-    nav.setAttribute('aria-label', '노트 넘기기');
+    nav.setAttribute('aria-label', '상단 노트 넘기기');
     nav.inert = phase !== 'reading';
     for (const direction of [-1, 1]) {
       const original = pagination.querySelector(`[data-reader-page="${direction}"]`);
@@ -222,13 +287,18 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     turn.incoming.style.opacity = String(smoother(canFormText ? READER_MOTION.page.handoff : 0, 1, value));
     engine.setPageTurn(value, rect);
   }
+  function detach(element) {
+    const article = element.matches('article') ? element : element.querySelector('article');
+    article?.dispatchEvent(new Event('articledetach'));
+    element.remove();
+  }
   function finishTurn({ focus = true } = {}) {
     if (!turn) return;
     cancelAnimationFrame(animation);
     animation = 0;
     const completed = turn;
     turn = null;
-    content.remove();
+    detach(content);
     content = completed.incoming;
     content.classList.remove('reader-page-incoming');
     content.removeAttribute('style');
@@ -244,18 +314,12 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   }
   async function turnPage(link, saved = null, restoreScroll = 0) {
     finishTurn({ focus: false });
-    cancelPending();
     const url = new URL(saved?.articleURL || link.href, location.origin);
     if (url.origin !== location.origin) return;
-    const token = ++revision;
-    const controller = new AbortController();
-    pending = { controller, link };
-    link?.setAttribute('aria-busy', 'true');
-    status.textContent = '다음 기록을 불러오고 있습니다.';
-    const timeout = setTimeout(() => controller.abort(), 6000);
+    const result = await requestArticle(url, link, saved);
+    if (result?.token !== revision) return;
+    const { data, token } = result;
     try {
-      const data = await fetchArticle(url, controller.signal);
-      if (token !== revision) return;
       if (!active()) { if (saved) location.reload(); return; }
       if (engine.metrics.renderer === 'static') { location.assign(url); return; }
       const direction = saved ? Math.sign((saved.index || 0) - (record.index || 0)) || -1 : Number(link.dataset.readerPage) || 1;
@@ -284,20 +348,12 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
       const nextTurn = { incoming, direction, scroll: restoreScroll, amount: 0 };
       turn = nextTurn;
       renderTurn(0);
-      // The fetched article is now mounted; Escape must settle/close the turn,
-      // rather than merely cancel an already completed network request.
-      pending = null;
-      link?.removeAttribute('aria-busy');
       await waitForFonts(incoming);
       if (token !== revision || turn !== nextTurn || !active()) return;
       refreshGlyphs();
       play(READER_MOTION.page.duration, renderTurn, finishTurn);
     } catch {
       if (token === revision) saved ? location.reload() : location.assign(url);
-    } finally {
-      clearTimeout(timeout);
-      link?.removeAttribute('aria-busy');
-      if (token === revision) pending = null;
     }
   }
   function mount(data, nextRecord, link, restoreScroll) {
@@ -378,22 +434,14 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     });
   }
   async function open(link, saved = null, restoreScroll = 0) {
-    cancelPending();
-    const token = ++revision;
     const url = new URL(saved?.articleURL || link.href, location.origin);
-    const controller = new AbortController();
-    pending = { controller, link };
-    link.setAttribute('aria-busy', 'true');
-    setPhase('loading');
-    status.textContent = '기록을 불러오고 있습니다.';
-    const timeout = setTimeout(() => controller.abort(), 6000);
+    const result = await requestArticle(url, link, saved);
+    if (result?.token !== revision) return;
+    const { data, token } = result;
     try {
-      const data = await fetchArticle(url, controller.signal);
-      if (token !== revision) return;
       const home = getHomeState();
       if (motion.matches || !home.enhanced || engine.metrics.renderer === 'static') { location.assign(url); return; }
-      // If the visitor scrolled away while fetching, use the normal destination.
-      if (!saved && Number(link.closest('[data-panel]').dataset.panel) !== home.scene) { location.assign(url); return; }
+      if (!saved && Number(link.closest('[data-panel]').dataset.panel) !== home.scene) { setPhase('idle'); return; }
       const nextRecord = saved || { articleURL: url.href, sourceURL: link.href, homeURL: home.url, progress: home.progress, scene: home.scene, index: 0 };
       if (!saved) {
         history.replaceState({ ...history.state, alcedoReturn: nextRecord }, '', nextRecord.homeURL);
@@ -402,10 +450,6 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
       mount(data, nextRecord, link, restoreScroll);
     } catch {
       if (token === revision) location.assign(url);
-    } finally {
-      clearTimeout(timeout);
-      link.removeAttribute('aria-busy');
-      if (token === revision) pending = null;
     }
   }
   function close() {
@@ -418,7 +462,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     overlay.scrollTop = 0;
     refreshGlyphs();
     animate(0, () => {
-      overlay.remove();
+      detach(overlay);
       overlay = null;
       engine.endDocumentMorph();
       root.classList.remove('reader-open');
@@ -443,7 +487,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   }
   document.addEventListener('click', event => {
     const link = event.target.closest('a[data-reader-link]');
-    if (!link || active() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    if (!link || active() || !getComputedStyle(root).getPropertyValue('--reader-ready') || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || motion.matches || !getHomeState().enhanced || engine.metrics.renderer === 'static') return;
     event.preventDefault();
@@ -490,13 +534,13 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     open(link, saved, restoreScroll);
   });
   addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
-    if (pending) { event.preventDefault(); cancelPending(); if (active() && new URL(record.articleURL).pathname !== location.pathname) location.reload(); }
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+    if (pending || failedLink) { event.preventDefault(); dismissNotice(); }
     else if (active()) { event.preventDefault(); requestClose(); }
   });
   addEventListener('pagehide', () => { cancelPending(); saveScroll(); });
   document.addEventListener('themechange', () => { if (animation || turn) refreshGlyphs(); });
-  document.fonts?.addEventListener('loadingdone', () => { if (animation) refreshGlyphs(); });
+  document.fonts?.addEventListener?.('loadingdone', () => { if (animation) refreshGlyphs(); });
   if (standalone) {
     const data = { article: initialArticle, title: document.title, metadata: Object.fromEntries(originalMeta.map(({ selector, value }) => [selector, value])) };
     cache.set(location.origin + location.pathname, data);
@@ -506,10 +550,16 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     history.replaceState({ ...history.state, alcedoReader: nextRecord, readerScroll: scroll }, '', location.href);
     history.scrollRestoration = 'manual';
     mount(data, nextRecord, null, scroll);
+    // The cached original can be cloned on Back, but must not duplicate the
+    // live article's heading IDs or keep its scroll observers running.
+    detach(initialArticle);
   }
   return {
     get active() { return active(); },
     get loading() { return Boolean(pending); },
+    leaveScene() {
+      if (!active() && location.pathname === homePath) cancelPending();
+    },
     resize() {
       // Renderer state notifications also use this path. Sampling is only needed
       // while particles are visible, not when settling back into static reading.

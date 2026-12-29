@@ -52,12 +52,18 @@ locale = <span class="code-accent">'ko-KR'</span>
     {{- $projectTitle := .Title -}}
     <article class="particle-project" data-particle-widget data-reader-frame>
       <div class="widget-head" data-particle-rule><span class="widget-status"><i data-particle-status></i>SELECTED PROJECT</span><span>{{ .Params.period }}</span></div>
-      <h3>{{ .Title }}</h3>
-      <p class="project-result">{{ .Params.result | default .Params.summary }}</p>
+      <h3 dir="auto">{{ .Title }}</h3>
+      <p class="project-result" dir="auto">{{ .Params.result | default .Params.summary }}</p>
       <ol class="widget-pipeline" aria-label="배포 과정"><li><i data-particle-step aria-hidden="true"></i>BUILD</li><li><i data-particle-step aria-hidden="true"></i>VERIFY</li><li><i data-particle-step aria-hidden="true"></i>DEPLOY</li></ol>
       {{ with .Params.stack }}<p class="widget-stack" aria-label="사용 기술">{{ range first 3 . }}<span data-particle-chip>{{ . }}</span>{{ end }}</p>{{ end }}
       <div class="project-scene-links"><a data-reader-link data-particle-button href="{{ .RelPermalink }}" aria-label="{{ .Title }} 글 읽기">글 읽기 {{ partial "arrow.html" . }}</a>{{ with .Params.repository }}<a data-particle-button href="{{ . }}" aria-label="{{ $projectTitle }} 코드 저장소">코드 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}</div>
     </article>
+    {{ else }}
+    <div class="particle-project" data-particle-widget>
+      <div class="widget-head" data-particle-rule>PROJECTS</div>
+      <h3>아직 공개한 프로젝트가 없습니다.</h3>
+      <a class="scene-link" href="{{ "about/" | relURL }}">홈랩 노트 소개 {{ partial "arrow.html" . }}</a>
+    </div>
     {{ end }}
   </section>
 
@@ -74,10 +80,16 @@ locale = <span class="code-accent">'ko-KR'</span>
         {{- if in $picked $note }}{{ $label = "추천 노트" }}{{ else if eq $note (index $notes 0) }}{{ $label = "최신 노트" }}{{ end }}
         <a class="particle-note" data-particle-note data-reader-frame data-reader-link href="{{ $note.RelPermalink }}">
           <span class="frame-label" data-particle-note-rule>{{ printf "%02d" (partial "record-number.html" $note) }} / {{ $label }}</span>
-          <h3>{{ $note.Title }}</h3>
-          <p>{{ $note.Params.cardSummary | default $note.Params.summary }}</p>
+          <h3 dir="auto">{{ $note.Title }}</h3>
+          <p dir="auto">{{ $note.Params.cardSummary | default $note.Params.summary }}</p>
           <span class="note-detail" data-particle-note-detail aria-hidden="true"></span>
           <span class="note-open">노트 읽기 {{ partial "arrow.html" $ }}</span>
+        </a>
+      {{ else }}
+        <a class="particle-note" data-particle-note href="{{ "about/" | relURL }}">
+          <span class="frame-label" data-particle-note-rule>NOTES</span>
+          <h3>공개 노트가 없습니다.</h3>
+          <span class="note-open">사이트 소개 {{ partial "arrow.html" . }}</span>
         </a>
       {{ end }}
     </div>
@@ -88,17 +100,16 @@ locale = <span class="code-accent">'ko-KR'</span>
       <p class="scene-eyebrow" style="--i:0">04 — ONE EXPERIMENT<span>발행 과정</span></p>
       <h2 id="stories-title"><span class="line" style="--i:1"><span>하나의 실험,</span></span><span class="line" style="--i:2"><span>두 가지 이야기.</span></span></h2>
       <p class="scene-description" style="--i:3">기술적인 근거는 이곳에.<br>웃으며 읽는 삽질 이야기는 벨로그에.</p>
-      {{ range $project }}<a class="scene-link" style="--i:4" href="{{ .RelPermalink }}">{{ .Title }} {{ partial "arrow.html" . }}</a>{{ end }}
+      {{ range $project }}<a class="scene-link" style="--i:4" href="{{ .RelPermalink }}"><span dir="auto">{{ .Title }}</span> {{ partial "arrow.html" . }}</a>{{ end }}
     </div>
-    {{ range $project }}
+    {{ $example := index $project 0 }}
     <nav class="flow-labels" aria-label="프로젝트 관련 자료">
       <span class="flow-node flow-source" aria-hidden="true"><i data-particle-node></i><b>실험</b></span>
-      <a class="flow-node flow-technical" href="{{ .RelPermalink }}"><i data-particle-node></i><b>HUGO</b><small>기술 원문</small></a>
-      <a class="flow-node flow-story" href="{{ .Params.storyURL | default site.Params.velogURL }}"><i data-particle-node></i><b>VELOG</b><small>{{ if .Params.storyURL }}관련 이야기{{ else }}프로필{{ end }}</small></a>
-      <a class="flow-node flow-code" href="{{ .Params.repository | default site.Params.githubURL }}"><i data-particle-node></i><b>GITHUB</b><small>{{ if .Params.repository }}소스 코드{{ else }}프로필{{ end }}</small></a>
+      <a class="flow-node flow-technical" href="{{ with $example }}{{ .RelPermalink }}{{ else }}{{ "about/" | relURL }}{{ end }}"><i data-particle-node></i><b>HUGO</b><small>{{ if $example }}기술 원문{{ else }}사이트 소개{{ end }}</small></a>
+      <a class="flow-node flow-story" href="{{ with $example }}{{ .Params.storyURL | default site.Params.velogURL }}{{ else }}{{ site.Params.velogURL }}{{ end }}"><i data-particle-node></i><b>VELOG</b><small>{{ if and $example $example.Params.storyURL }}관련 이야기{{ else }}프로필{{ end }}</small></a>
+      <a class="flow-node flow-code" href="{{ with $example }}{{ .Params.repository | default site.Params.githubURL }}{{ else }}{{ site.Params.githubURL }}{{ end }}"><i data-particle-node></i><b>GITHUB</b><small>{{ if and $example $example.Params.repository }}소스 코드{{ else }}프로필{{ end }}</small></a>
       <span class="flow-node flow-result" aria-hidden="true"><i data-particle-node></i><b>기록</b></span>
     </nav>
-    {{ end }}
   </section>
 
   <section class="story-scene story-finale" data-panel="5" id="explore" aria-labelledby="explore-title">
@@ -110,7 +121,7 @@ locale = <span class="code-accent">'ko-KR'</span>
       <div class="particle-search-wrap" data-particle-final>
         <i class="search-icon" data-particle-final-icon aria-hidden="true"></i>
         <label class="visually-hidden" for="story-query">기록 검색</label>
-        <input id="story-query" name="q" type="search" placeholder="어떤 기록이 궁금한가요?" autocomplete="off">
+        <input id="story-query" name="q" type="search" dir="auto" maxlength="256" placeholder="무엇을 찾으세요?" autocomplete="off">
         <button type="submit" data-particle-final-button aria-label="기록 검색하기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 18V6m-5 5 5-5 5 5" stroke="currentColor" stroke-width="1.3"/></svg></button>
       </div>
       <div class="search-caption" role="group" aria-label="추천 검색어">
