@@ -64,6 +64,23 @@ summary .show { width: 3.65em; }
 summary .hide { width: 4.25em; }
 .switch[open] .show, .switch:not([open]) .hide { visibility: hidden; position: absolute; right: 2.45em; }
 .switch:not([open]) ~ nav, .composition:has(.switch[open]) .identity { visibility: hidden; }
+.dive {
+  position: fixed;
+  bottom: 0;
+  bottom: max(calc(4.8svh - 22px), env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.dive svg { width: clamp(26px, 2.25vw, 36px); }
+.dive:focus-visible { outline: 2px dotted var(--kingfisher); outline-offset: -3px; }
+.switch[open] ~ .dive { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root:has(#reading:target) { scroll-behavior: smooth; }
+}
 #destinations {
   position: absolute; top: 12.7%; left: 11.5%; width: max-content;
   font: italic 400 calc(5.3 * var(--unit))/1 var(--type);
@@ -83,7 +100,7 @@ summary .hide { width: 4.25em; }
    Visibility and focus still belong to the real HTML controls. */
 html[data-flight] .composition { color: transparent; }
 html[data-flight] .identity { user-select: none; }
-html[data-flight] .composition :is(a, summary):focus-visible { outline: none; }
+html[data-flight] .composition :is(nav a, summary):focus-visible { outline: none; }
 html:not([data-flight]) .composition a:hover { text-decoration: underline; text-underline-offset: .18em; }
 @media (max-aspect-ratio: 9/10) {
   .composition { --portrait: 1; width: 100%; height: 100%; }

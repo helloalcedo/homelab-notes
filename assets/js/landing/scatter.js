@@ -2,7 +2,7 @@
 // use five: x, y, signed diameter, opacity and response.
 function response(points, i, kind, menu) {
   if (kind < 0) return points[i + 4];
-  if (kind === 8) return .105; // MENU and CLOSE
+  if (kind === 8 || kind === 10) return .105; // MENU, CLOSE and the reading link
   if (kind !== 7) return 1;
   if (!menu) return points[i + 7];
   return points[i + 2] > 5 ? .12 : .34; // two compact social links
@@ -57,7 +57,7 @@ export class Scatter {
     const { offsets, velocity, awake, active } = this;
     for (let i = 0, q = 0; i < points.length; i += stride, q += 2) {
       const kind = stride === 12 ? points[i + 3] : -1;
-      if (kind === 9) continue; // Keep keyboard focus lines stable.
+      if (kind === 9 || (kind === 10 && menu)) continue; // Focus lines and hidden controls.
       const pos = menu && kind >= 7 ? i + 8 : i;
       const x = points[pos] + offsets[q], y = points[pos + 1] + offsets[q + 1];
       if (x < left || x > right || y < top || y > bottom) continue;

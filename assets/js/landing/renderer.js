@@ -95,14 +95,15 @@ export function canvasRenderer(canvas) {
       ink.clear();
       for (let i = 0, q = 0; i < data.length; i += 12, q += 2) {
         const kind = data[i + 3], group = data[i + 2];
-        if (kind === 9 && (!focus || hover !== group)) continue;
+        if (kind === 9 && (hover !== group || !(group ? menu : focus))) continue;
+        if (kind === 10 && menu) continue;
         const alt = (kind === 7 || kind === 8) && menu;
         const x = data[i + (alt ? 8 : 0)] + (offsets ? offsets[q] : 0);
         const y = data[i + (alt ? 9 : 1)] + (offsets ? offsets[q + 1] : 0);
         const d = data[i + (alt ? 10 : 4)] * .89;
         let light = data[i + (alt ? 11 : 5)];
         if (menu && kind < 5) light *= portrait ? .105 : .34;
-        if (alt && hover === group) light *= 1.28;
+        if ((alt || kind === 8 || kind === 10) && hover === group) light *= 1.28;
         ink.dot(x, y, -d, Math.min(1, light));
       }
       ink.paint();

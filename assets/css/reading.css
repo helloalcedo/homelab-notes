@@ -135,7 +135,7 @@
   background: var(--flash);
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 0.6s var(--ease);
+  transition: transform 0.2s var(--ease);
   z-index: 1;
 }
 
@@ -168,11 +168,7 @@
   text-wrap: balance;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
-  transition: transform 0.45s var(--ease), color 0.3s;
 }
-
-.archive .project-row:hover h3,
-.archive .note-row:hover h3 { transform: translateX(6px); }
 
 .archive .row-copy p,
 .archive .note-copy p {
@@ -219,11 +215,11 @@
   width: 22px;
   margin: 0;
   color: var(--muted);
-  transition: color 0.3s, transform 0.45s var(--ease);
+  transition: color 0.14s, transform 0.18s var(--ease);
 }
 
 .archive .project-row:hover > .arrow,
-.archive .note-row:hover > .arrow { color: var(--accent); transform: translateX(4px); }
+.archive .note-row:hover > .arrow { color: var(--accent); }
 
 .archive .topic-list { border-bottom: 1px solid var(--line); }
 
@@ -242,13 +238,13 @@
   font: 400 clamp(24px, 2.6vw, 36px) / 1.2 var(--serif);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-  transition: transform 0.45s var(--ease);
 }
-
-.archive .topic-list a:hover span:first-child { transform: translateX(6px); }
 .archive .topic-list a span:nth-child(2) { color: var(--muted); font: 400 10px / 1.4 var(--mono); }
-.archive .topic-list .arrow { justify-self: end; width: min(100%, 22px); color: var(--muted); transition: transform 0.45s var(--ease); }
-.archive .topic-list a:hover .arrow { transform: translateX(4px); color: var(--accent); }
+.archive .topic-list .arrow { justify-self: end; width: min(100%, 22px); color: var(--muted); transition: transform 0.18s var(--ease); }
+.archive .topic-list a:hover .arrow { color: var(--accent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .archive :is(.project-row, .note-row, .topic-list a):hover > .arrow { transform: translateX(4px); }
+}
 
 /* ---------------------------------------------------------------- article */
 /* The lead and the text share a measure. Only a side-by-side outline needs
@@ -691,21 +687,6 @@
 .not-found .text-link .arrow { width: 19px; }
 .not-found .page-perch { margin: 0; }
 
-/* Scroll-linked reveals where supported; content is always visible otherwise. */
-@supports (animation-timeline: view()) {
-  @media screen and (prefers-reduced-motion: no-preference) {
-    .archive .record-list > a,
-    .archive .topic-list > a,
-    /* Anchor destinations must stay in place throughout a jump. */
-    .article .prose > :is(p, ul, ol, pre, blockquote, .highlight, .table-scroll) {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 38%;
-    }
-  }
-}
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-
 @media (max-width: 980px) {
   .archive .project-row,.archive .note-row { grid-template-columns: 52px minmax(0, 1fr) auto 22px; gap: 16px; }
   .about-layout { gap: 54px; }
@@ -716,7 +697,6 @@
   .archive .page-heading h1 { font-size: clamp(58px, 18vw, 84px); }
   .archive .archive-intro { max-width: 34rem; margin: .25rem 0 0; }
   .archive .project-row,.archive .note-row { grid-template-columns: 32px minmax(0, 1fr) 20px; gap: 12px; padding-block: 20px; }
-  .archive .project-row:hover h3,.archive .note-row:hover h3 { transform: none; }
   .archive .row-index { font-size: 16px; }
   .archive .row-copy h3,.archive .note-row h3 { font-size: 1.125rem; }
   .archive .row-copy p,.archive .note-copy p { font-size: .875rem; }

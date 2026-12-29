@@ -60,11 +60,13 @@ main:focus{outline:none}
 .header-tools:before{content:'';height:16px;width:1px;background:var(--line);position:absolute;left:-18px}
 .search-trigger,.theme-toggle{display:grid;place-items:center;width:44px;height:44px}
 .search-trigger svg,.theme-toggle svg{stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
-.theme-toggle{position:relative;transition:color .2s,transform .5s var(--ease)}
+.theme-toggle{position:relative;transition:color .14s}
+.theme-toggle svg{transition:transform .18s var(--ease)}
 .theme-toggle::before{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:50%;transition:border-color .2s}
 .header-tools .theme-toggle::before{inset:6px}
 .theme-toggle:hover::before{border-color:var(--accent)}
-.theme-toggle:hover{color:var(--accent);transform:rotate(30deg)}
+.theme-toggle:hover{color:var(--accent)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.theme-toggle:hover svg{transform:rotate(18deg)}}
 .header-inner :focus-visible,.search-top :focus-visible{outline-offset:0}
 .moon-icon{display:none}
 [data-theme=paper] .moon-icon{display:block}
@@ -117,14 +119,14 @@ body:has(.search-dialog[open]){overflow:hidden}
 .search-hint{display:flex;gap:18px;justify-content:flex-end;margin-top:14px;color:var(--faint);font:10px var(--mono)}
 
 /* Page transitions between static pages (progressive; see baseof and render hooks). */
-::view-transition-old(root){animation:.22s var(--ease) both page-out}
-::view-transition-new(root){animation:.42s var(--ease) both page-in}
-::view-transition-group(*){animation-duration:.5s;animation-timing-function:var(--ease)}
+::view-transition-old(root){animation:.14s var(--ease) both page-out}
+::view-transition-new(root){animation:.22s var(--ease) both page-in}
+::view-transition-group(*){animation-duration:.32s;animation-timing-function:var(--ease)}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),::view-transition-image-pair(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
 @keyframes page-out{to{opacity:0}}
-@keyframes page-in{from{opacity:0;transform:translateY(12px)}}
+@keyframes page-in{from{opacity:0}}
 /* The theme switch reveals a circle instead; it marks the root while it runs. */
 .theme-transition::view-transition-old(root),.theme-transition::view-transition-new(root){animation:none;mix-blend-mode:normal}
 .theme-transition::view-transition-new(root){z-index:99}

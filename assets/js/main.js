@@ -243,8 +243,11 @@ import { normalise, searchRecords } from './search.js';
       const box = article.getBoundingClientRect();
       const viewport = scroller ? scroller.clientHeight : innerHeight;
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      const total = scroller ? scroller.scrollHeight - viewport : box.height - viewport;
-      const offset = scroller ? scroller.scrollTop : -box.top;
+      // During a turn the fixed incoming page owns its scroll offset. The
+      // outer reader still holds the previous article's reading position.
+      const view = article.closest('.reader-page-incoming') || scroller;
+      const total = view ? view.scrollHeight - view.clientHeight : box.height - viewport;
+      const offset = view ? view.scrollTop : -box.top;
       const progress = total <= 0 ? 1 : Math.min(1, Math.max(0, offset / total));
       bar?.style.setProperty('--progress', progress.toFixed(4));
       // A short final section may never reach the top third of a tall screen.
@@ -273,6 +276,9 @@ import { normalise, searchRecords } from './search.js';
     const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
     const observer = 'ResizeObserver' in window ? new ResizeObserver(request) : null;
     observer?.observe(article);
+    // The incoming wrapper changes from a viewport to a content-sized block
+    // on adoption, even when the two articles have the same width.
+    if (container.matches?.('.reader-page-incoming')) observer?.observe(container);
     target.addEventListener('scroll', request, { passive: true });
     addEventListener('resize', request, { passive: true });
     update();

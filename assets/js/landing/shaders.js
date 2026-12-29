@@ -89,27 +89,36 @@ void main() {
     light *= 1. - .43 * menu;
   } else if (kind < 8.5) {
     float label = step(7.5, kind);
-    float t = smoothstep(.14 * seed, .86 + .14 * seed, menu);
-    if (label > .5) t = smoothstep(.03, .67, menu);
+    // Let each line arrive together. Reversing the disclosure retraces
+    // exactly the same arc, including during a rapid second click.
+    float delay = .11 * clamp((position.z - 1.) / 6., 0., 1.) + .045 * seed;
+    float t = smoothstep(delay, .78 + delay, menu);
+    if (label > .5) t = smoothstep(.04, .76, menu);
     float curve = sin(t * 3.14159265);
     vec2 dist = target.xy - xy;
     vec2 drift = vec2(sin(phase * 2.7 + xy.y * .04), cos(phase * 1.9 + xy.x * .02));
-    xy = mix(xy, target.xy, t) + curve * (vec2(-dist.y, dist.x) * .17 + drift * mix(.055 * unit, 3., label));
+    xy = mix(xy, target.xy, t) + curve * (vec2(-dist.y, dist.x) * .076 + drift * mix(.016 * unit, 1.2, label));
     radius = mix(radius, target.z, t);
-    light = mix(light, target.w, t) * (1. - .42 * curve);
+    light = mix(light, target.w, t) * (1. - .14 * curve);
     light *= 1. - .115 * smoothstep(1.2, 1.7, radius);
     exposure = (1. - label) * (1. - menu) * .65;
     float selected = (1.0 - step(.2, abs(ui.x - position.z))) * max(t, label);
-    xy.x += selected * (1. - label) * min(7., .012 * unit) * ui.y;
     light *= 1. + selected * ui.y * .28;
-  } else {
+  } else if (kind < 9.5) {
     float selected = 1.0 - step(.2, abs(ui.x - position.z));
     light *= selected * (1. - smoothstep(ui.y - .015, ui.y + .015, reach));
-    if (position.z > .5) {
-      xy.x += min(7., .012 * unit) * ui.y;
-      light *= menu;
-    }
-    light *= ui.z;
+    light *= position.z > .5 ? menu : ui.z;
+    exposure = 0.;
+  } else {
+    // The central drop leads. The outer points lag and settle into two
+    // short strokes once, leaving the direction visible at rest.
+    float t = smoothstep(.21 + .19 * reach, .77 + .23 * reach, ui.w);
+    float sweep = 4. * t * (1. - t);
+    xy = mix(target.xy, xy, t);
+    xy.x += sweep * (seed - .5) * min(.04 * unit, 24.);
+    xy.y += sweep * (1. - reach) * min(.021 * unit, 12.);
+    float selected = 1. - step(.2, abs(ui.x - position.z));
+    light *= (1. - smoothstep(.0, .35, menu)) * (.55 + .45 * t + selected * ui.y * .28);
     exposure = 0.;
   }
 

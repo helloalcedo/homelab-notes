@@ -124,6 +124,9 @@ export function captureArticleGlyphs(element, {
     for (let current = node; current; current = current.parentElement) {
       if (ignoredTags.has(current.tagName)
         || current.matches?.('.code-copy,.heading-anchor,.visually-hidden,[aria-hidden="true"]')
+        // A Range can still report glyph boxes inside a closed disclosure.
+        // Only its summary is painted over the page.
+        || current.matches?.('details:not([open]) > :not(summary)')
         || styleFor(current).display === 'none'
         || ['hidden', 'collapse'].includes(styleFor(current).visibility)) {
         hidden = true;

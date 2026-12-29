@@ -75,9 +75,10 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   }
   async function waitForFonts(element) {
     element.getBoundingClientRect(); // Lay out the new text to request its font subsets.
-    if (!document.fonts || document.fonts.status !== 'loading') return;
+    if (motion.matches || !document.fonts || document.fonts.status !== 'loading') return;
+    // A late font can refresh the sampled glyphs on loadingdone.
     let timer;
-    try { await Promise.race([document.fonts.ready, new Promise(resolve => { timer = setTimeout(resolve, 1600); })]); }
+    try { await Promise.race([document.fonts.ready, new Promise(resolve => { timer = setTimeout(resolve, 180); })]); }
     finally { clearTimeout(timer); }
   }
   function render(value) {
@@ -91,23 +92,26 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     content.style.opacity = String(engine.metrics.documentGlyphs ? smoother(READER_MOTION.open.handoff, 1, amount) : smooth(.12, .52, amount));
     engine.setDocumentMorph(amount, end, start);
   }
-  function animate(destination, complete) {
+  function play(duration, paint, complete) {
     cancelAnimationFrame(animation);
-    const from = amount;
-    const duration = motion.matches ? 0 : (destination ? READER_MOTION.open.duration : READER_MOTION.open.closeDuration) * Math.abs(destination - from);
-    let elapsedTime = 0, previousFrame = performance.now();
-    const deadline = previousFrame + duration + 2000;
+    const start = performance.now();
     const tick = now => {
-      // A delayed browser frame must not skip the visible letter-forming stage.
-      elapsedTime += Math.min(48, Math.max(0, now - previousFrame));
-      previousFrame = now;
-      // Sustained background throttling must not leave the article unreadable.
-      const elapsed = motion.matches || engine.metrics.renderer === 'static' || !duration || now >= deadline ? 1 : clamp(elapsedTime / duration);
-      render(from + (destination - from) * elapsed);
-      if (elapsed < 1) animation = requestAnimationFrame(tick);
+      // Never queue missed frames. A late frame goes straight to the
+      // current position, including the final, selectable HTML.
+      const skip = motion.matches || engine.metrics.renderer === 'static' || !duration;
+      const t = skip ? 1 : clamp((now - start) / duration);
+      paint(t);
+      if (t < 1) animation = requestAnimationFrame(tick);
       else { animation = 0; complete(); }
     };
     animation = requestAnimationFrame(tick);
+  }
+  function animate(destination, complete) {
+    const from = amount;
+    const distance = destination - from;
+    const { duration, closeDuration } = READER_MOTION.open;
+    play((destination ? duration : closeDuration) * Math.abs(distance),
+      t => render(from + distance * t), complete);
   }
   function setArticleMeta(data) {
     document.title = data.title;
@@ -287,18 +291,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
       await waitForFonts(incoming);
       if (token !== revision || turn !== nextTurn || !active()) return;
       refreshGlyphs();
-      const duration = READER_MOTION.page.duration;
-      let elapsedTime = 0, previousFrame = performance.now();
-      const deadline = previousFrame + duration + 2000;
-      const tick = now => {
-        elapsedTime += Math.min(48, Math.max(0, now - previousFrame));
-        previousFrame = now;
-        const value = motion.matches || engine.metrics.renderer === 'static' || now >= deadline ? 1 : clamp(elapsedTime / duration);
-        renderTurn(value);
-        if (value < 1) animation = requestAnimationFrame(tick);
-        else finishTurn();
-      };
-      animation = requestAnimationFrame(tick);
+      play(READER_MOTION.page.duration, renderTurn, finishTurn);
     } catch {
       if (token === revision) saved ? location.reload() : location.assign(url);
     } finally {

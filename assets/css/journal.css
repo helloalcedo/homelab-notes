@@ -17,6 +17,10 @@
    four-pixel scale at the default text size, with fluid section breaks. */
 #reading {
   container: journal / inline-size;
+  display: flex;
+  flex-direction: column;
+  /* A short journal must still scroll the whole cover out of view. */
+  min-height: 100vh;
   margin-inline: auto;
   width: min(87.5%, 68rem);
   padding-block: clamp(2rem, 6vw, 5rem) max(clamp(2rem, 5vw, 4rem), env(safe-area-inset-bottom));
@@ -27,6 +31,14 @@
 :where(#reading) :is(h2, h3, p, ol) { margin: 0; }
 :where(#reading) h3 { font-weight: 500; line-height: 1.5; letter-spacing: -.025em; }
 #reading p { color: var(--secondary); text-wrap: pretty; }
+/* Mark the section reached by the cover link, not the whole scroll area. */
+#reading:focus-visible { outline: none; }
+#reading:focus-visible > :first-child h2::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -10px;
+  border-bottom: 2px dotted var(--kingfisher);
+}
 #reading a:focus-visible { outline: 2px dotted var(--kingfisher); outline-offset: 6px; }
 #reading :is(a, [data-ink])::selection { color: var(--paper); background: var(--kingfisher); }
 #reading [data-ink] {
@@ -130,7 +142,7 @@
   font-variant-numeric: tabular-nums;
 }
 .reading-note .dots { margin-top: .25rem; width: 1.25em; height: 1.25em; opacity: .92; }
-footer.reading-line { margin-top: clamp(2rem, 5cqi, 3.5rem); }
+footer.reading-line { margin-top: auto; padding-top: clamp(2rem, 5cqi, 3.5rem); }
 footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-ratio: 3.4; opacity: .94; }
 
 @container journal (min-width: 38rem) {
@@ -171,7 +183,7 @@ footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-
   #reading .reading-note:hover h3 { color: var(--kingfisher); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  #reading h3 { transition: color .24s; }
+  #reading h3 { transition: color .14s; }
   #reading:not(.drawn) :is(.dots, .number) { transition: opacity .24s, transform .24s; }
   #reading:not(.drawn) a:hover .dots { transform: translateX(.25em); }
 }

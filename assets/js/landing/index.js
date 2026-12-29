@@ -7,7 +7,8 @@ const root = document.documentElement;
 const cover = document.querySelector('.cover');
 let canvas = document.querySelector('#flight');
 const menu = document.querySelector('.switch');
-const controls = [...document.querySelectorAll('summary, #destinations a')];
+const controls = [...document.querySelectorAll('.switch summary, #destinations a')];
+const actions = [...controls, ...document.querySelectorAll('.dive')];
 const links = controls.slice(1);
 const search = document.querySelector('[data-route="search"]');
 const tour = document.querySelector('[data-route="tour"]');
@@ -17,7 +18,7 @@ const state = {
   time: 0, menu: Number(menu.open), cursor: [...tilt], pulse: [0, 0, 4],
   hover: -1, amount: 0, focus: false, arrival: motion.matches ? 1 : 0,
 };
-let visible = true;
+let visible = true, scrollTimer;
 let mask, renderer, scatter, pending = 0, last = 0, awakeUntil = 0, sizeTimer, idleTimer;
 const animated = () => renderer?.mode === 'webgl' && !motion.matches;
 const settle = (value, target, speed) => Math.abs(value - target) < .0005 ? target : value + (target - value) * speed;
@@ -25,15 +26,17 @@ const settle = (value, target, speed) => Math.abs(value - target) < .0005 ? targ
 function tick(now) {
   pending = 0;
   if (!renderer || document.hidden || !visible) return;
-  const dt = Math.max(0, Math.min(.085, (now - last) / 1000));
+  const elapsed = Math.max(0, now - last);
+  const dt = Math.min(.085, elapsed / 1000);
   last = now;
   if (animated()) {
     state.time += dt;
     state.pulse[2] += dt;
-    const step = dt / .73;
-    state.menu = menu.open ? Math.min(1, state.menu + step) : Math.max(0, state.menu - step);
-    state.amount = Math.min(1, state.amount + dt * 6);
-    state.arrival = Math.min(1, state.arrival + dt / 1.25);
+    // The bird has a bounded physics step. Controls use elapsed milliseconds
+    // so a late frame never makes the visitor wait through extra frames.
+    state.menu = menu.open ? Math.min(1, state.menu + elapsed / 420) : Math.max(0, state.menu - elapsed / 280);
+    state.amount = Math.min(1, state.amount + elapsed / 125);
+    state.arrival = Math.min(1, state.arrival + dt / .78);
     const blend = 1 - Math.exp(-dt * 5);
     for (let i = 0; i < 2; i++) state.cursor[i] = settle(state.cursor[i], tilt[i], blend);
   } else {
@@ -46,7 +49,9 @@ function tick(now) {
   if (!motion.matches) scatter.step(now, state.menu > .5);
   const moving = scatter.active.length > 0;
   renderer.draw(state, moving ? scatter.offsets : null);
-  if (moving || (animated() && (now < awakeUntil || state.menu !== Number(menu.open)))) {
+  const changing = state.menu !== Number(menu.open) || state.amount < 1;
+  const flying = !menu.open && (state.arrival < 1 || now < awakeUntil);
+  if (moving || (animated() && (changing || flying))) {
     pending = requestAnimationFrame(tick);
   }
 }
@@ -69,8 +74,14 @@ function resetPointer() {
 }
 
 function highlight(element, focus = false) {
-  const id = controls.indexOf(element);
+  const id = actions.indexOf(element);
   if (state.hover !== id) state.amount = 0;
+  // Fast Tab/arrow navigation can beat the last line of the menu.
+  if (focus && id > 0) {
+    state.menu = Number(menu.open);
+    state.arrival = 1;
+    state.amount = 1;
+  }
   state.hover = id;
   state.focus = focus;
   wake();
@@ -82,9 +93,12 @@ function closeMenu() {
 }
 
 menu.addEventListener('toggle', () => {
+  // A long frame before the click is not part of the transition.
+  if (state.menu === 0 || state.menu === 1) last = performance.now();
   scatter?.reset();
   resetPointer();
-  highlight(controls[0], controls[0].matches(':focus-visible'));
+  const current = links.includes(document.activeElement) ? document.activeElement : controls[0];
+  highlight(current, current.matches(':focus-visible'));
 });
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing) return;
@@ -102,7 +116,7 @@ document.addEventListener('keydown', event => {
     event.key === 'ArrowDown' ? (i + 1) % links.length : (i <= 0 ? links.length : i) - 1;
   links[next].focus({ preventScroll: true });
 });
-controls.forEach(control => {
+actions.forEach(control => {
   control.addEventListener('focus', () => highlight(control, control.matches(':focus-visible')));
   control.addEventListener('blur', () => highlight(null));
   control.addEventListener('pointerenter', () => { if (!state.focus) highlight(control); });
@@ -129,6 +143,7 @@ cover.addEventListener('pointermove', event => {
 }, { passive: true });
 // Only taps and clicks launch a wave. A swipe belongs to native scrolling.
 cover.addEventListener('click', event => {
+  if (event.target.closest('.dive')) return pauseForScroll();
   if (event.target.closest('summary, nav')) return;
   if (menu.open) return closeMenu();
   if (!animated()) return;
@@ -138,9 +153,20 @@ cover.addEventListener('click', event => {
 cover.addEventListener('pointerleave', resetPointer);
 cover.addEventListener('pointercancel', resetPointer);
 addEventListener('blur', resetPointer);
-addEventListener('scroll', () => scatter?.leave(), { passive: true });
+// Leave native scrolling to the compositor. Keep the last full-resolution
+// frame, then resume only if the cover is still on screen.
+function pauseForScroll() {
+  scatter?.leave();
+  if (!visible || !animated() || menu.open || state.menu) return;
+  cancelAnimationFrame(pending);
+  pending = 0;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(wake, 150);
+}
+addEventListener('scroll', pauseForScroll, { passive: true });
 
 function suspend() {
+  clearTimeout(scrollTimer);
   cancelAnimationFrame(pending);
   pending = 0;
   scatter?.reset();

@@ -36,7 +36,8 @@
 .reader-content .toc nav a { scroll-margin-top: 0; }
 [data-reader-phase="opening"] .article-reader,[data-reader-phase="closing"] .article-reader { overflow: hidden; }
 [data-reader-phase="opening"] .reader-content,[data-reader-phase="closing"] .reader-content { pointer-events: none; }
-[data-reader-link][aria-busy="true"] { cursor: progress; }
+[data-reader-link][aria-busy="true"],[data-reader-page][aria-busy="true"] { cursor: progress; }
+[data-reader-page][aria-busy="true"] { color: var(--accent); border-color: var(--line); }
 [data-reader-link][aria-busy="true"] .note-open { color: var(--accent); }
 @media(max-width:700px) {
  .reader-toolbar { padding-inline: 20px; }

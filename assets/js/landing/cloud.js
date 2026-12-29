@@ -168,6 +168,19 @@ export function buildCloud(canvas, map, controls) {
   writeType((px, py, group, kind, size, light, seed, bend, tx = 0, ty = 0, ts, tl) => {
     emit(px - left, py - top, group, kind, size, light, seed, bend, tx - left, ty - top, ts, tl);
   }, controls);
+  // A strand of the reflection folds into the downward mark. Keep the
+  // resting coordinates first so the 2D renderer and springs share them.
+  const guide = document.querySelector('.dive svg')?.getBoundingClientRect();
+  if (guide) {
+    const scale = guide.width / 28;
+    for (let i = -6; i <= 6; i++) {
+      const side = i / 6, reach = Math.abs(side);
+      const px = guide.left - left + (14 + 12 * side) * scale;
+      const py = guide.top - top + (12 - 10 * reach) * scale;
+      emit(px, py, controls.length, 10, 2.12 * scale, .98 - .22 * reach, random(), reach,
+        water[0] + water[2] * .066 * side, water[1] + water[2] * water[3] * .3 * (1 - reach));
+    }
+  }
   frame.data = buffer.subarray(0, offset);
   return frame;
 }

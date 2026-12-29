@@ -69,17 +69,19 @@ test('the trail keeps moving after the pointer leaves and settles exactly', () =
 
 test('the open menu uses its own anchors and keeps focus lines steady', () => {
   const vertex = kind => [18, 18, 0, kind, 1, 1, .3, 1, 200, 10, 1, 1];
-  const field = new Scatter(Float32Array.from([...vertex(7), ...vertex(8), ...vertex(9)]), 12, 64);
+  const field = new Scatter(Float32Array.from([7, 8, 9, 10].flatMap(vertex)), 12, 64);
   field.move(200, 10);
   assert.equal(field.step(10, false), false);
   field.move(200, 10);
   field.step(26, true);
   assert.ok(offset(field) > 0 && offset(field, 1) > 0);
   assert.equal(offset(field, 2), 0);
+  assert.equal(offset(field, 3), 0); // The reading link is hidden while the menu is open.
   field.reset();
   assert.equal(field.step(42), false);
   field.move(18, 18);
   field.step(60, false);
   assert.ok(offset(field) > 0);
   assert.equal(offset(field, 2), 0);
+  assert.ok(offset(field, 3) > 0);
 });

@@ -62,6 +62,7 @@ class NavigationAndTour(unittest.TestCase):
         self.assertIn('id="flight"', html)
         self.assertIn('<summary aria-controls="destinations">', html)
         cover, reading = html.split('id="reading"', 1)
+        self.assertIn('href="#reading" aria-label="아래 기록으로 이동"', cover)
         self.assertNotIn("sample-note", cover)
         self.assertIn('href="/homelab-notes/notes/sample-note/"', reading)
         self.assertIn('href="/homelab-notes/notes/"', reading)
@@ -87,6 +88,7 @@ class NavigationAndTour(unittest.TestCase):
         html = (self.site / "public" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="flight"', html)
         self.assertNotIn('id="reading"', html)
+        self.assertNotIn('href="#reading"', html)
 
     def test_home_prioritizes_featured_project_and_three_newest_notes(self):
         self.add_record("projects", "picked", 1, featured=True)
@@ -112,6 +114,7 @@ class NavigationAndTour(unittest.TestCase):
         path.write_text(path.read_text().replace("date =", 'summary = "최근 프로젝트 소개"\ndate ='))
         self.build()
         html = (self.site / "public" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="#reading"', html)
         self.assertIn('href="/homelab-notes/projects/current/"', html)
         self.assertIn("<p>최근 프로젝트 소개</p>", html)
         self.assertNotIn("projects/first", html)
