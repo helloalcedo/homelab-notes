@@ -7,12 +7,12 @@
     <h1>#{{ .Title }}</h1>
     <div class="archive-intro all-scope">
       <p>이 주제로 남긴 기록입니다.</p>
-      <p class="archive-count">{{ printf "%02d" (len .RegularPages) }} RECORDS</p>
+      <p class="archive-count" lang="en">{{ $count := len .RegularPages }}{{ printf (cond (eq $count 1) "%02d RECORD" "%02d RECORDS") $count }}</p>
     </div>
     {{ if $notes }}
       <div class="archive-intro notes-scope">
         <p>이 주제로 남긴 노트입니다.</p>
-        <p class="archive-count">{{ printf "%02d" (len $notes) }} NOTES</p>
+        <p class="archive-count" lang="en">{{ $count := len $notes }}{{ printf (cond (eq $count 1) "%02d NOTE" "%02d NOTES") $count }}</p>
       </div>
     {{ end }}
   </header>

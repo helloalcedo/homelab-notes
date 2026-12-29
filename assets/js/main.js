@@ -105,22 +105,32 @@ import { normalise, searchRecords } from './search.js';
     field.disabled = false;
     const status = container.querySelector('[data-search-status]');
     const list = container.querySelector('[data-search-results]');
+    const isPage = container.matches('[data-search-page]');
+    const hint = '두 단어를 모두 찾으려면 ‘Git 복원’처럼 띄어 쓰세요.';
+    status.textContent = hint;
     let revision = 0;
     const render = async () => {
       const current = ++revision;
       const query = field.value.trim();
       list.replaceChildren();
       if (!query) {
-        status.textContent = '검색어를 입력하면 프로젝트와 노트를 함께 찾습니다.';
+        status.textContent = hint;
         return;
       }
-      status.textContent = '기록을 찾고 있습니다…';
+      status.textContent = '프로젝트와 노트를 검색하고 있습니다.';
       try {
         const records = await loadIndex();
         if (current !== revision) return;
         const { words, matches } = searchRecords(records, query);
-        status.textContent = matches.length ? `“${query}”에 관한 기록 ${matches.length}개` : `“${query}”에 관한 기록이 없습니다. 다른 검색어를 입력해 보세요.`;
-        for (const { record, description } of matches.slice(0, 30)) {
+        if (!matches.length) {
+          status.textContent = '일치하는 글이 없습니다. ‘복원’처럼 짧은 단어로 다시 검색해 보세요.';
+          return;
+        }
+        const results = matches.slice(0, 30);
+        status.textContent = matches.length > results.length
+          ? `검색 결과 ${matches.length}건 중 ${results.length}건을 표시합니다. 단어를 추가해 결과를 좁혀 보세요.`
+          : `검색 결과 ${matches.length}건`;
+        for (const { record, description } of results) {
           const url = new URL(record.url, location.href);
           if (url.origin !== location.origin) continue;
           const li = document.createElement('li');
@@ -132,11 +142,14 @@ import { normalise, searchRecords } from './search.js';
           link.append(section, title, preview); li.append(link); list.append(li);
         }
       } catch {
-        if (current === revision) status.textContent = '검색 자료를 불러오지 못했습니다. 다시 입력하거나 Projects·Notes 목록을 이용해 주세요.';
+        if (current !== revision) return;
+        status.textContent = isPage
+          ? '검색 자료를 불러오지 못했습니다. 다시 입력하거나 아래 ‘모든 기록’에서 찾아보세요.'
+          : '검색 자료를 불러오지 못했습니다. 다시 입력하거나 창을 닫고 Projects 또는 Notes를 열어 보세요.';
       }
     };
     field.addEventListener('input', () => {
-      if (container.matches('[data-search-page]')) {
+      if (isPage) {
         const url = new URL(location.href);
         const query = field.value.trim();
         if (query) url.searchParams.set('q', query);

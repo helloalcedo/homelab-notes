@@ -49,13 +49,14 @@ locale = <span class="code-accent">'ko-KR'</span>
 
 <span class="code-muted"># Build → Verify → Deploy</span><span class="code-cursor" data-particle-cursor aria-hidden="true"></span></code></pre></div>
     {{ range $project }}
+    {{- $projectTitle := .Title -}}
     <article class="particle-project" data-particle-widget data-reader-frame>
       <div class="widget-head" data-particle-rule><span class="widget-status"><i data-particle-status></i>SELECTED PROJECT</span><span>{{ .Params.period }}</span></div>
       <h3>{{ .Title }}</h3>
       <p class="project-result">{{ .Params.result | default .Params.summary }}</p>
       <ol class="widget-pipeline" aria-label="배포 과정"><li><i data-particle-step aria-hidden="true"></i>BUILD</li><li><i data-particle-step aria-hidden="true"></i>VERIFY</li><li><i data-particle-step aria-hidden="true"></i>DEPLOY</li></ol>
       {{ with .Params.stack }}<p class="widget-stack" aria-label="사용 기술">{{ range first 3 . }}<span data-particle-chip>{{ . }}</span>{{ end }}</p>{{ end }}
-      <div class="project-scene-links"><a data-reader-link data-particle-button href="{{ .RelPermalink }}">기록 읽기 {{ partial "arrow.html" . }}</a>{{ with .Params.repository }}<a data-particle-button href="{{ . }}">소스 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}</div>
+      <div class="project-scene-links"><a data-reader-link data-particle-button href="{{ .RelPermalink }}" aria-label="{{ .Title }} 글 읽기">글 읽기 {{ partial "arrow.html" . }}</a>{{ with .Params.repository }}<a data-particle-button href="{{ . }}" aria-label="{{ $projectTitle }} 코드 저장소">코드 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}</div>
     </article>
     {{ end }}
   </section>

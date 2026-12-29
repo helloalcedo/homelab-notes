@@ -1,8 +1,8 @@
 +++
 title = "Git 백업을 복원해 확인하기"
 date = 2026-12-27
-summary = "Git 번들을 새 폴더에 복원하고 ZIP, 원본과 파일 195개를 대조한 과정"
-cardSummary = "원본과 복원본의 파일 195개를 대조한 과정"
+summary = "Git 번들 복원본과 ZIP의 파일 195개를 원본과 대조한 과정"
+cardSummary = "커밋과 파일이 원본과 같은지 확인하는 명령어"
 tags = ["git", "backup"]
 topics = ["homelab", "backup"]
 category = "Backup"
@@ -11,7 +11,7 @@ draft = false
 
 ## 1. 복원에 성공했다는 기준
 
-[홈랩 노트 사이트]({{< relref "/projects/building-a-record-system" >}})를 고치기 전에 두 가지를 확인하고 싶었습니다. 네트워크 없이도 변경 전 커밋을 다시 열 수 있는지, 압축 파일만 풀어도 동일한 소스를 얻을 수 있는지입니다.
+[홈랩 기록 시스템]({{< relref "/projects/building-a-record-system" >}})을 수정하기 전에 두 가지를 시험했습니다. Git 번들로는 네트워크 없이 이전 커밋을 열 수 있는지, ZIP으로는 같은 소스 파일을 꺼낼 수 있는지 확인했습니다.
 
 2026년 12월 27일 Linux와 Git 2.56.1 환경에서 [커밋 `9a7c90f`](https://github.com/helloalcedo/homelab-notes/commit/9a7c90f97cf652121cef43ca74dd47eece408400)를 기준으로 삼았습니다. 모든 추적 파일의 내용과 복원한 저장소의 커밋이 일치해야 성공으로 정했습니다.
 
