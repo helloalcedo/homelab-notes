@@ -13,16 +13,19 @@
   --kingfisher: #4cc4e8;
   --secondary: #c5c5c5;
 }
+/* One shared edge for the two sections and the footer. Spacing follows a
+   four-pixel scale at the default text size, with fluid section breaks. */
 #reading {
-  margin: auto;
-  width: min(83.5%, 68rem);
-  padding-block: min(12.8vw, 10rem) min(6.8vw, 6rem);
-  font: 400 clamp(1rem, 1.66vw, 1.25rem)/1.9 Korean, serif;
+  container: journal / inline-size;
+  margin-inline: auto;
+  width: min(87.5%, 68rem);
+  padding-block: clamp(2rem, 6vw, 5rem) max(clamp(2rem, 5vw, 4rem), env(safe-area-inset-bottom));
+  font: 400 clamp(1rem, 1.5vw, 1.1875rem)/1.75 Korean, serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 :where(#reading) :is(h2, h3, p, ol) { margin: 0; }
-#reading h3 { font-weight: 500; line-height: 1.5; letter-spacing: -.025em; }
+:where(#reading) h3 { font-weight: 500; line-height: 1.5; letter-spacing: -.025em; }
 #reading p { color: var(--secondary); text-wrap: pretty; }
 #reading a:focus-visible { outline: 2px dotted var(--kingfisher); outline-offset: 6px; }
 #reading :is(a, [data-ink])::selection { color: var(--paper); background: var(--kingfisher); }
@@ -36,29 +39,53 @@
 #reading .inked { color: transparent; }
 #reading.drawn .dots { visibility: hidden; transform: none; }
 #reading.drawn li::before, #reading.drawn ol::after { background-image: none; }
-.feature { position: relative; padding-left: 1%; margin-bottom: min(11.75vw, 9rem); }
-#project-heading { --size: min(11.9vw, 9.7rem); width: 40%; aspect-ratio: 2.83; }
+
+/* Give the feather its own track. The project link never sits under the
+   illustration, even when the summary, font size or available width changes. */
+.feature {
+  display: grid;
+  grid-template-areas: "heading art" "copy copy";
+  grid-template-columns: minmax(0, 1fr) 39%;
+  align-items: end;
+  gap: 1.25rem 4%;
+  margin-bottom: clamp(3rem, 8cqi, 5.5rem);
+}
+#project-heading {
+  grid-area: heading;
+  --size: min(20cqi, 7rem);
+  width: min(100%, 19.5rem);
+  aspect-ratio: 2.83;
+  margin-bottom: .5rem;
+}
 .feather {
-  position: absolute;
-  right: -3.2%;
-  top: max(-6.9vw, -5.7rem);
-  width: 60%;
-  aspect-ratio: 1.03;
+  grid-area: art;
+  justify-self: end;
+  width: min(100%, 13rem);
+  aspect-ratio: 560 / 540;
   pointer-events: none;
 }
-.feature-link { display: block; margin-top: min(2.85vw, 2.4rem); width: 47.5%; }
-#project-title { font-size: clamp(1.45rem, 3.18vw, 2.5rem); letter-spacing: 0; margin-bottom: .68em; }
+.feature-link { grid-area: copy; align-self: start; min-width: 0; }
+#project-title {
+  font-size: clamp(1.375rem, 6.6cqi, 2rem);
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+#reading .feature-link p { text-wrap: balance; }
+.feature-link p + p { margin-top: .75rem; }
 .read-link {
   display: inline-flex;
-  gap: .65em;
+  gap: .5em;
   align-items: center;
+  max-width: 100%;
   min-height: 44px;
   color: var(--kingfisher);
+  font-size: .9375rem;
   font-weight: 500;
-  white-space: nowrap;
 }
-#project-action { margin-top: 1.3em; font-size: 1.09em; }
-.dots { flex: none; width: 1.7em; height: 1.7em; color: #fff; }
+#project-action { margin-top: 1rem; font-size: 1em; }
+.dots { flex: none; width: 1.5em; height: 1.5em; color: #fff; }
 .dots.diagonal { rotate: -45deg; }
 .dots.up { rotate: -90deg; width: 1.4em; height: 1.4em; }
 .reading-line {
@@ -66,10 +93,10 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .6em 1em;
+  gap: .5rem 1rem;
 }
-.recent .reading-line { align-items: flex-end; margin-bottom: min(3.3vw, 2.75rem); }
-#notes-heading { --size: min(10vw, 8rem); width: 28%; aspect-ratio: 3; }
+.recent .reading-line { margin-bottom: clamp(1rem, 3cqi, 2rem); }
+#notes-heading { --size: min(14cqi, 5.5rem); width: min(39%, 14rem); aspect-ratio: 3; }
 .recent ol { padding: 0; list-style: none; }
 .recent li::before, .recent ol::after {
   content: "";
@@ -80,18 +107,65 @@
 }
 .reading-note {
   display: grid;
-  grid-template-columns: 12% 1fr auto auto;
-  gap: 4%;
-  align-items: center;
-  padding: 1.42em 0;
+  grid-template-columns: minmax(0, 11%) minmax(0, 1fr) auto;
+  gap: .5rem 4%;
+  align-items: start;
+  padding-block: clamp(1.25rem, 2.6cqi, 1.75rem);
 }
-.number { --size: min(6.4vw, 5.2rem); width: 70%; margin-left: 9%; aspect-ratio: 1.4; opacity: .94; }
-.note-copy h3 { font-size: clamp(1.22rem, 2.4vw, 1.8rem); }
-.note-copy p { line-height: 1.65; margin-top: .2em; }
-.reading-note time { color: var(--secondary); font-size: .94em; letter-spacing: .16em; }
-.reading-note .dots { opacity: .92; }
-footer.reading-line { margin-top: min(5.4vw, 4.5rem); }
-footer [data-ink] { --size: min(3.6vw, 3rem); width: 11.5%; aspect-ratio: 3.4; opacity: .94; }
+.number {
+  --size: min(9cqi, 3.25rem);
+  width: min(100%, 4.5rem);
+  aspect-ratio: 1.4;
+  margin-top: .125rem;
+  opacity: .94;
+}
+.note-copy h3 { font-size: clamp(1.0625rem, 5.4cqi, 1.375rem); text-wrap: balance; }
+#reading .note-copy p { font-size: .9375rem; line-height: 1.6; margin-top: .25rem; text-wrap: balance; }
+.reading-note time {
+  grid-area: 2 / 2;
+  color: #aaa;
+  font-size: .8125rem;
+  line-height: 1.5;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+}
+.reading-note .dots { margin-top: .25rem; width: 1.25em; height: 1.25em; opacity: .92; }
+footer.reading-line { margin-top: clamp(2rem, 5cqi, 3.5rem); }
+footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-ratio: 3.4; opacity: .94; }
+
+@container journal (min-width: 38rem) {
+  .reading-note {
+    grid-template-columns: 10% minmax(0, 1fr) auto auto;
+    column-gap: 3%;
+    align-items: center;
+  }
+  .number, .reading-note .dots { margin: 0; }
+  .note-copy h3 { font-size: clamp(1.375rem, 2.6cqi, 1.75rem); }
+  #reading .note-copy p { font-size: clamp(1rem, 1.7cqi, 1.125rem); text-wrap: pretty; }
+  .reading-note time { grid-area: auto; font-size: .875em; }
+  .read-link { font-size: 1em; }
+}
+@container journal (min-width: 46rem) {
+  .feature {
+    grid-template-areas: "heading art" "copy art";
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3cqi, 2rem) 5%;
+  }
+  #project-heading { --size: min(11cqi, 7rem); width: 61%; margin: 0; }
+  .feather { align-self: center; width: 100%; }
+  #project-title { font-size: clamp(1.625rem, 3.65cqi, 2.5rem); margin-bottom: 1.25rem; }
+  #project-action { margin-top: 1.5rem; }
+  #notes-heading { width: 22%; --size: min(8cqi, 5.5rem); }
+  .recent .reading-line { align-items: end; }
+}
+/* At large text sizes let the number and arrow introduce a full-width row. */
+@container journal (max-width: 16rem) {
+  .reading-note { grid-template-columns: 1fr auto; }
+  .number { width: 18cqi; --size: 15cqi; }
+  .note-copy { grid-column: 1 / -1; }
+  .reading-note .dots { grid-area: 1 / 2; }
+  .reading-note time { grid-area: 3 / 1 / 4 / -1; }
+}
 @media (hover: hover) {
   #reading:not(.drawn) a:hover :is(.dots, .number) { opacity: 1; }
   #reading .reading-note:hover h3 { color: var(--kingfisher); }
@@ -101,46 +175,13 @@ footer [data-ink] { --size: min(3.6vw, 3rem); width: 11.5%; aspect-ratio: 3.4; o
   #reading:not(.drawn) :is(.dots, .number) { transition: opacity .24s, transform .24s; }
   #reading:not(.drawn) a:hover .dots { transform: translateX(.25em); }
 }
-@media (min-width: 52rem) and (max-width: 64rem) {
-  .feather { width: 56%; top: -3vw; }
-}
-@media (max-width: 51.999rem) {
-  #reading { width: min(85%, 33rem); padding-block: min(12vw, 4rem) 3.4rem; line-height: 1.84; }
-  .feature {
-    display: grid;
-    grid-template-columns: 57% 43%;
-    align-items: end;
-    padding: 0;
-    margin-bottom: 3.15rem;
-  }
-  #project-heading { --size: min(17.5vw, 6.8rem); width: 100%; margin-bottom: 4%; }
-  .feather { position: static; width: 96%; justify-self: end; }
-  .feature-link { grid-column: 1 / -1; width: auto; margin-top: 1.25rem; }
-  #project-title { font-size: clamp(1.34rem, 5.8vw, 1.8rem); margin-bottom: .7em; }
-  #project-action { font-size: 1rem; margin-top: 1.1em; }
-  .read-link { font-size: .94rem; gap: .45em; }
-  .dots { width: 1.48em; height: 1.48em; stroke-width: 2.2; }
-  .recent .reading-line { align-items: center; margin-bottom: 1.3rem; }
-  #notes-heading { --size: min(14vw, 5.4rem); width: 39%; }
-  .recent li::before, .recent ol::after { background-size: 5px 2px; }
-  .reading-note {
-    grid-template-columns: 12% minmax(0, 1fr) auto;
-    gap: .4rem 4%;
-    align-items: start;
-    padding-block: 1.5rem;
-  }
-  .number { --size: min(9.5vw, 3.7rem); width: 100%; margin: .07em 0 0; }
-  .note-copy h3 { font-size: 1.15rem; }
-  #reading .note-copy p { font-size: .94rem; margin-top: .35rem; text-wrap: balance; }
-  .reading-note .dots { margin-top: .2rem; width: 1.25em; height: 1.25em; }
-  .reading-note time { grid-row: 2; grid-column: 2; font-size: .825rem; letter-spacing: .09em; color: #aaa; }
-  footer.reading-line { margin-top: 2rem; }
-  footer [data-ink] { --size: min(7vw, 2.75rem); width: 22%; }
-}
-@media (max-width: 23rem) {
-  #reading { width: 89%; }
-  .reading-note { column-gap: 3%; }
-  .note-copy h3 { font-size: 1.06rem; }
+/* Avoid an empty illustration column where there is no particle renderer. */
+@media (scripting: none), (forced-colors: active), print {
+  .feature { grid-template-areas: "heading" "copy"; grid-template-columns: minmax(0, 1fr); }
+  .feather { display: none; }
+  .feature-link { max-width: 42rem; }
+  #project-heading { margin-bottom: 0; width: min(100%, 19.5rem); --size: min(20vw, 7rem); }
+  #reading [data-ink] { justify-content: start; }
 }
 @media (forced-colors: active), print {
   #reading .inked { color: CanvasText; }

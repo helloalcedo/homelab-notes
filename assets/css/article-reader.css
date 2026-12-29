@@ -10,16 +10,16 @@
 .reader-signature::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--flash); vertical-align: 2px; }
 .reader-content { position: relative; z-index: 23; }
 .reader-pages { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.reader-pages a,.reader-pages>span { display: inline-flex; min-height: 36px; align-items: center; padding: 6px 12px; border: 1px solid transparent; border-radius: 30px; font: 10px/1.5 var(--mono); letter-spacing: .06em; color: var(--muted); transition: border-color .25s, color .25s; }
+.reader-pages a,.reader-pages>span { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; padding: 6px 12px; border: 1px solid transparent; border-radius: 30px; font: 10px/1.5 var(--mono); letter-spacing: .06em; color: var(--muted); transition: border-color .25s, color .25s; }
 .reader-pages a:hover { color: var(--fg); border-color: var(--line); }
 .reader-pages [aria-disabled] { opacity: .3; }
 .reader-toolbar:has(.reader-pages) { gap: 24px; }
 .reader-toolbar:has(.reader-pages) .reader-signature { margin-left: auto; }
 .reader-toolbar:has(.reader-pages) .reader-pages { margin-left: 0; }
-.article-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; border-top: 1px solid var(--line); margin-top: 60px; padding-top: 24px; }
-.article-pagination a { display: flex; flex-direction: column; gap: 10px; padding-block: 8px; }
+.article-pagination { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.5rem; }
+.article-pagination a { display: flex; flex-direction: column; gap: .5rem; padding-block: .5rem; overflow-wrap: anywhere; }
 .article-pagination a>span,.pagination-end { color: var(--muted); font: 11px/1.5 var(--sans); }
-.article-pagination strong { color: var(--fg); font: 500 16px/1.6 var(--korean); word-break: keep-all; }
+.article-pagination strong { color: var(--fg); font: 500 1rem/1.6 var(--korean); word-break: keep-all; }
 .article-pagination>:last-child { text-align: right; }
 .pagination-end { padding-top: 8px; }
 .reader-standalone #main,.reader-standalone .site-header,.reader-standalone .site-footer { display: none; }
@@ -29,10 +29,11 @@
 [data-reader-phase="turning"] .article-reader { overflow: hidden; }
 [data-reader-phase="turning"] .reader-content { pointer-events: none; }
 [data-reader-phase="turning"] .reader-pages { pointer-events: none; opacity: .4; }
-.reader-content .article { padding-top: 0; }
-.reader-content .article-heading { padding-top: clamp(36px,5vw,72px); }
-.reader-content [id] { scroll-margin-top: 88px; }
-.reader-content .toc { top: 88px; }
+/* Keep the line below the 64px toolbar, outside its translucent background. */
+.reader-content .reading-progress { top: 64px; }
+/* Scroll content clear of the toolbar without displacing its sticky controls. */
+.reader-content :is([id], a, button, summary, [tabindex]) { scroll-margin-top: 88px; }
+.reader-content .toc nav a { scroll-margin-top: 0; }
 [data-reader-phase="opening"] .article-reader,[data-reader-phase="closing"] .article-reader { overflow: hidden; }
 [data-reader-phase="opening"] .reader-content,[data-reader-phase="closing"] .reader-content { pointer-events: none; }
 [data-reader-link][aria-busy="true"] { cursor: progress; }
@@ -43,12 +44,13 @@
  .reader-toolbar:has(.reader-pages) .reader-signature { display: none; }
  .reader-toolbar:has(.reader-pages) .reader-pages { margin-left: auto; gap: 0; }
  .reader-pages a,.reader-pages>span { padding-inline: 8px; font-size: 11px; }
- .article-pagination { gap: 20px; }
- .article-pagination strong { font-size: 14px; }
- .reader-content .article-heading { padding-top: 18px; }
  .reader-close { font: 12px/1.5 var(--sans); letter-spacing: 0; }
  .reader-standalone .reader-content .back-link { display: none; }
- .reader-standalone .reader-content .article-kicker { margin-top: 4px; }
+ .reader-standalone .reader-content .article-path { min-height: 32px; }
+}
+@container article (max-width: 28rem) {
+ .article-pagination { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+ .article-pagination strong { font-size: .9375rem; }
 }
 @media(prefers-reduced-motion:reduce) { .reader-content { transform: none; } }
 @media print {

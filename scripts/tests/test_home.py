@@ -117,6 +117,62 @@ class NavigationAndTour(unittest.TestCase):
         self.assertNotIn("projects/first", html)
         self.assertNotIn('id="notes-heading"', html)
 
+    def test_empty_archives_skip_filters_and_lists(self):
+        self.build()
+        for section in ("projects", "notes"):
+            html = (self.site / "public" / section / "index.html").read_text(encoding="utf-8")
+            self.assertIn('class="empty-list"', html)
+            for name in ("archive-count", "tag-filter", "record-list"):
+                self.assertNotIn(f'class="{name}"', html)
+
+    def test_notes_filter_only_offers_topics_with_published_notes(self):
+        self.add_record("projects", "sample", 1)
+        self.add_record("notes", "backup", 2)
+        self.build()
+        archive = self.site / "public" / "notes" / "index.html"
+        self.assertNotIn('class="topic-picker"', archive.read_text(encoding="utf-8"))
+        for slug, tags in (("projects/sample", '"shared", "project-only"'), ("notes/backup", '"shared"')):
+            path = self.site / "content" / f"{slug}.md"
+            path.write_text(path.read_text().replace("date =", f'tags = [{tags}]\ndate ='))
+        self.build()
+        html = archive.read_text(encoding="utf-8")
+        topics = html.split('<details class="topic-picker">', 1)[1].split('</details>', 1)[0]
+        self.assertIn('href="/homelab-notes/tags/shared/#notes"', topics)
+        self.assertNotIn("project-only", topics)
+        self.assertEqual(topics.count("<span>1</span>"), 2)
+        self.assertIn('class="note-row"', html.split("</details>", 1)[1])
+
+    def test_project_without_headings_keeps_repository_but_skips_empty_outline(self):
+        self.add_record("projects", "brief", 1)
+        path = self.site / "content" / "projects" / "brief.md"
+        path.write_text(path.read_text().replace(
+            "date =", 'repository = "https://example.org/source"\ncategory = "Projects"\ndate ='
+        ) + "\n간단한 기록입니다.\n")
+        self.build()
+        html = (self.site / "public" / "projects" / "brief" / "index.html").read_text(encoding="utf-8")
+        heading = html.split('<header class="article-heading">', 1)[1].split('</header>', 1)[0]
+        self.assertEqual(heading.lower().count(">projects"), 1)
+        self.assertIn('href="https://example.org/source"', heading)
+        self.assertIn('class="record-number">01</span>', heading)
+        self.assertNotIn('class="article-summary"', html)
+        self.assertNotIn('class="toc"', html)
+        self.assertIn('간단한 기록입니다.', html)
+
+    def test_outline_preserves_article_order_and_section_links(self):
+        self.add_record("notes", "procedure", 1)
+        path = self.site / "content" / "notes" / "procedure.md"
+        path.write_text(path.read_text().replace(
+            "date =", 'category = "Backup"\nsummary = "절차 요약"\ndate ='
+        ) + "\n## 설정 {#setup}\n\n본문\n\n## 검증 {#verify}\n")
+        self.build()
+        html = (self.site / "public" / "notes" / "procedure" / "index.html").read_text(encoding="utf-8")
+        heading, rest = html.split('<aside class="toc">', 1)
+        outline, body = rest.split('</aside>', 1)
+        self.assertIn('<span>Backup</span>', heading)
+        self.assertIn('<p class="article-summary">절차 요약</p>', heading)
+        self.assertLess(outline.index('href="#setup"'), outline.index('href="#verify"'))
+        self.assertLess(body.index('id="setup"'), body.index('id="verify"'))
+
     def test_picks_survive_new_publications(self):
         self.add_record("projects", "pick", 1, featured=True)
         self.add_record("projects", "later", 2)

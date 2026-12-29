@@ -214,34 +214,71 @@ import { normalise, searchRecords } from './search.js';
     const scroller = article.closest('.article-reader');
     const target = scroller || window;
     const bar = article.querySelector('[data-reading-progress] span');
+    const toc = article.querySelector('.toc');
+    const details = toc?.querySelector('details');
     const links = [...article.querySelectorAll('.toc nav a[href^="#"]')];
     const headings = links.map(link => {
       try { return article.querySelector('#' + CSS.escape(decodeURIComponent(link.hash.slice(1)))); } catch { return null; }
     });
     let ticking = false;
+    let beside;
+    let current = links.findIndex(link => link.classList.contains('is-active'));
     const update = () => {
       ticking = false;
-      if (!article.isConnected) return;
+      if (!article.isConnected) {
+        target.removeEventListener('scroll', request);
+        removeEventListener('resize', request);
+        observer?.disconnect();
+        return;
+      }
+      // Only change the disclosure on a layout switch, preserving the reader's
+      // choice when the browser chrome, fonts or article height change.
+      if (details) {
+        const sticky = getComputedStyle(toc).position === 'sticky';
+        if (beside !== sticky) {
+          beside = sticky;
+          details.open = beside;
+        }
+      }
       const box = article.getBoundingClientRect();
       const viewport = scroller ? scroller.clientHeight : innerHeight;
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      const total = Math.max(1, box.height - viewport * 0.6);
-      const progress = Math.min(1, Math.max(0, (top - box.top) / total));
+      const total = scroller ? scroller.scrollHeight - viewport : box.height - viewport;
+      const offset = scroller ? scroller.scrollTop : -box.top;
+      const progress = total <= 0 ? 1 : Math.min(1, Math.max(0, offset / total));
       bar?.style.setProperty('--progress', progress.toFixed(4));
+      // A short final section may never reach the top third of a tall screen.
+      const threshold = total > 0 && offset >= total - 1 ? viewport : Math.max(96, viewport * .3);
       let active = -1;
-      headings.forEach((heading, index) => { if (heading && heading.getBoundingClientRect().top - top < viewport * 0.3) active = index; });
-      links.forEach((link, index) => link.classList.toggle('is-active', index === active));
+      headings.forEach((heading, index) => {
+        if (heading && heading.getBoundingClientRect().top - top < threshold) active = index;
+      });
+      if (active === current) return;
+      links[current]?.classList.remove('is-active');
+      links[current]?.removeAttribute('aria-current');
+      current = active;
+      const entry = links[current];
+      if (!entry) return;
+      entry.classList.add('is-active');
+      entry.setAttribute('aria-current', 'location');
+      // Scroll only the outline. Never pull keyboard focus off a link.
+      if (beside && details?.open && !toc.contains(document.activeElement)) {
+        const nav = entry.closest('nav');
+        const list = nav.getBoundingClientRect();
+        const item = entry.getBoundingClientRect();
+        if (item.top < list.top) nav.scrollTop += item.top - list.top;
+        else if (item.bottom > list.bottom) nav.scrollTop += item.bottom - list.bottom;
+      }
     };
     const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    const observer = 'ResizeObserver' in window ? new ResizeObserver(request) : null;
+    observer?.observe(article);
     target.addEventListener('scroll', request, { passive: true });
     addEventListener('resize', request, { passive: true });
     update();
   }
 
   function enhanceArticle(container) {
-    if (matchMedia('(max-width: 720px)').matches) {
-      container.querySelectorAll('.toc details').forEach(details => { details.open = false; });
-    }
     container.querySelectorAll('.prose table').forEach(table => {
       if (table.closest('.table-scroll')) return;
       const wrapper = document.createElement('div'); wrapper.className = 'table-scroll';

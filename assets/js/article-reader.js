@@ -143,7 +143,8 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
   function saveScroll() {
     if (phase !== 'reading' || !history.state?.alcedoReader) return;
     if (history.state.alcedoReader.articleURL !== record.articleURL || history.state.alcedoReader.index !== record.index) return;
-    history.replaceState({ ...history.state, readerScroll: overlay.scrollTop }, '', location.href);
+    const readerTocOpen = content.querySelector('.toc details')?.open;
+    history.replaceState({ ...history.state, readerScroll: overlay.scrollTop, readerTocOpen }, '', location.href);
   }
   const positionKey = entry => `${entry.articleURL}|${entry.index || 0}`;
   function trackScroll() {
@@ -201,6 +202,11 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     element.querySelectorAll('.code-copy').forEach(button => button.remove());
     element.querySelectorAll('[data-copy-ready]').forEach(button => button.removeAttribute('data-copy-ready'));
     document.dispatchEvent(new CustomEvent('articlemounted', { detail: element }));
+    // An expanded inline outline adds height above the text. Restore it before
+    // applying the stored offset and measuring the incoming particle positions.
+    const details = element.querySelector('.toc details');
+    const open = history.state?.readerTocOpen;
+    if (details && typeof open === 'boolean') details.open = open;
   }
   function renderTurn(value) {
     if (!turn) return;
@@ -336,6 +342,7 @@ export function createArticleReader({ engine, getHomeState, suspendHome = () => 
     savedInert.forEach(([element]) => { element.inert = true; });
     enhanceContent(content);
     updatePager();
+    overlay.addEventListener('toggle', saveScroll, true);
     overlay.addEventListener('scroll', () => {
       trackScroll();
       clearTimeout(scrollTimer);
