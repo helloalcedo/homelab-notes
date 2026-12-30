@@ -96,8 +96,12 @@ html:not(.immersive-ready) .flow-labels > span { display: none; }
 .return-intro { display: block; width: max-content; margin: 44px auto 0; padding: 10px; font: 12px var(--sans); color: var(--muted); }
 #story-track { display: none; }
 
+/* A native smooth fragment jump can continue after the document becomes a
+   fixed stage, carrying a cold deep link into the next scene. Only the
+   controller animates explicit navigation after it knows the scene stops. */
+html[data-story-intro], html.immersive-ready { scroll-behavior: auto; scroll-padding-top: 0; }
+
 /* The canvas owns the visuals once the renderer and controller are ready. */
-html.immersive-ready { scroll-behavior: auto; scroll-padding-top: 0; }
 .immersive-ready #story-particles { display: block; }
 .immersive-ready .story-header { position: fixed; }
 .immersive-ready .story-navigation { display: flex; }

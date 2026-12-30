@@ -51,7 +51,7 @@ python3 scripts/tests/browser_harden.py
 python3 scripts/tests/browser_fonts.py
 ```
 
-`browser_harden.py`는 터치 취소, 검색 실패, 노트 전환, 프로젝트와 PDF 경로, 입자 실험의 화면 복구를 확인합니다. `browser_fonts.py`는 같은 내용을 두 번 빌드해 글꼴 규칙만 바꿉니다. 2026년 12월 30일 Chromium 156에서 첫 방문 시 홈의 글꼴 요청은 15회에서 3회로, 글꼴 응답 본문은 606,020바이트에서 144,228바이트로 줄었습니다. [측정 조건과 한계](docs/design.md#font-measurement)를 함께 확인하세요.
+`browser_harden.py`는 터치 취소, 검색 실패, 노트 전환, 프로젝트와 PDF 경로, 입자 실험의 화면 복구, 이전 주소에서의 Tour 장면 이동을 확인합니다. `browser_fonts.py`는 같은 내용을 두 번 빌드해 글꼴 규칙만 바꿉니다. 2026년 12월 30일 Chromium 156에서 첫 방문 시 홈의 글꼴 요청은 15회에서 3회로, 글꼴 응답 본문은 606,020바이트에서 144,228바이트로 줄었습니다. [측정 조건과 한계](docs/design.md#font-measurement)를 함께 확인하세요.
 
 ## 글 작성과 미리보기
 

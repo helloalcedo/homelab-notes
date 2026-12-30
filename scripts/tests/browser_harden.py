@@ -162,6 +162,32 @@ def check_study(page, base):
     page.unroute(mask)
 
 
+def check_scene_entry(page, base):
+    # The first layout is a long, unenhanced document. A smooth fragment
+    # scroll started here can outlive it and overshoot the fixed stage.
+    url = base + "tour/#work"
+    with page.context.browser.new_context(reduced_motion="no-preference") as context:
+        static = context.new_page()
+        # Disabling all scripts would also disable smooth scrolling in CSS.
+        static.route("**/js/experience*.js", lambda route: route.abort())
+        static.goto(url)
+        assert static.evaluate("!window.__particleStory")
+        assert static.locator("html").evaluate("el => getComputedStyle(el).scrollBehavior") == "auto"
+        expect(static.locator("#work h2")).to_be_in_viewport()
+
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto(base + "#work")
+    page.wait_for_url(url, wait_until="commit")
+    page.wait_for_function("window.__particleStory?.state.enhanced")
+    page.evaluate("document.fonts.ready")
+    page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))")
+    expect(page).to_have_url(url)
+    expect(page.locator('#story-navigation [aria-current="step"]')).to_have_attribute("href", "#work")
+    expect(page.locator("#work [data-reader-link]")).to_be_in_viewport()
+    state = page.evaluate("window.__particleStory.state")
+    assert abs(state["target"] - 2.46) < .002, state
+
+
 def main():
     with TemporaryDirectory() as folder, ThreadingHTTPServer(
         ("127.0.0.1", 0), partial(Handler, directory=folder)
@@ -178,7 +204,7 @@ def main():
                 page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                for check in (check_touch, check_search, check_reader, check_portfolio, check_study):
+                for check in (check_touch, check_search, check_reader, check_portfolio, check_study, check_scene_entry):
                     check(page, base)
                     print(check.__name__, "passed")
                 assert not errors, errors
