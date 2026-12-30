@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -25,6 +28,10 @@ class Page:
     canonicals: list[str] = field(default_factory=list)
     references: list[tuple[str, str]] = field(default_factory=list)
     ids: set[str] = field(default_factory=set)
+    duplicate_ids: set[str] = field(default_factory=set)
+    assets: dict[str, set[str]] = field(default_factory=dict)
+    search_index: str | None = None
+    article: bool = False
 
 
 class PageParser(HTMLParser):
@@ -35,6 +42,10 @@ class PageParser(HTMLParser):
         self.canonicals: list[str] = []
         self.references: list[tuple[str, str]] = []
         self.ids: set[str] = set()
+        self.duplicate_ids: set[str] = set()
+        self.assets: dict[str, set[str]] = {}
+        self.search_index = None
+        self.article = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key.lower(): value for key, value in attrs if value is not None}
@@ -42,12 +53,27 @@ class PageParser(HTMLParser):
         if tag == "title":
             self.in_title = True
         if "id" in values:
+            if values["id"] in self.ids:
+                self.duplicate_ids.add(values["id"])
             self.ids.add(values["id"])
         if tag == "a" and "name" in values:
             self.ids.add(values["name"])
         if tag == "link" and "canonical" in values.get("rel", "").lower().split():
             if "href" in values:
                 self.canonicals.append(values["href"])
+
+        if tag == "body":
+            self.search_index = values.get("data-search-index")
+        if tag == "meta":
+            key = values.get("property") or values.get("name")
+            if key == "og:type":
+                self.article = values.get("content") == "article"
+            if key in ("og:image", "twitter:image") and values.get("content"):
+                self.references.append((key, values["content"]))
+        if tag == "script" and "src" in values:
+            self.assets.setdefault(values["src"], set()).add(values.get("integrity", ""))
+        if tag == "link" and "stylesheet" in values.get("rel", "").split() and "href" in values:
+            self.assets.setdefault(values["href"], set()).add(values.get("integrity", ""))
 
         for attribute in ("href", "src", "poster", "action", "data"):
             if attribute in values:
@@ -107,6 +133,10 @@ def parse_pages(public_dir: Path, base_url: str) -> dict[Path, Page]:
             canonicals=parser.canonicals,
             references=parser.references,
             ids=parser.ids,
+            duplicate_ids=parser.duplicate_ids,
+            assets=parser.assets,
+            search_index=parser.search_index,
+            article=parser.article,
         )
     return pages
 
@@ -221,8 +251,11 @@ def validate_pages(public_dir: Path, base_url: str, pages: dict[Path, Page]) -> 
     if not pages:
         return ["no HTML pages were generated"]
 
+    integrity: dict[Path, str] = {}
     for page in pages.values():
         label = page.file.relative_to(public_dir)
+        for repeated in sorted(page.duplicate_ids):
+            errors.append(f"{label}: duplicate ID {repeated!r}")
         if not page.title:
             errors.append(f"{label}: missing or empty <title>")
         if len(page.canonicals) != 1:
@@ -247,6 +280,14 @@ def validate_pages(public_dir: Path, base_url: str, pages: dict[Path, Page]) -> 
             if not target.exists():
                 errors.append(f"{label}: {source} points to missing {raw_url!r}")
                 continue
+            if raw_url in page.assets and target.is_file():
+                # Hugo fingerprints each local script and stylesheet with SHA-256.
+                # Hash shared files once even when thousands of pages reference them.
+                if target not in integrity:
+                    digest = hashlib.sha256(target.read_bytes()).digest()
+                    integrity[target] = "sha256-" + base64.b64encode(digest).decode("ascii")
+                if page.assets[raw_url] != {integrity[target]}:
+                    errors.append(f"{label}: integrity mismatch for {raw_url!r}")
             fragment = unquote(urlsplit(absolute).fragment)
             if fragment and target.suffix.lower() in {".html", ".htm"}:
                 target_page = pages.get(target.resolve())
@@ -264,6 +305,45 @@ def validate_pages(public_dir: Path, base_url: str, pages: dict[Path, Page]) -> 
                 continue
             if target is not None and not target.exists():
                 errors.append(f"{css_file.relative_to(public_dir)}: CSS points to missing {raw_url!r}")
+    return errors
+
+
+def validate_search(public_dir: Path, base_url: str, pages: dict[Path, Page]) -> list[str]:
+    """Match the public article set to the URLs visitors can open from search."""
+    index = public_dir / "index.json"
+    if not index.is_file():
+        return ["missing search index: index.json"]
+    try:
+        records = json.loads(index.read_bytes())
+    except ValueError as error:
+        return [f"invalid search index: {error}"]
+    if not isinstance(records, list):
+        return ["index.json: expected an array"]
+
+    expected, seen = set(), set()
+    errors: list[str] = []
+    index_url = urljoin(base_url, "index.json")
+    for page in pages.values():
+        if page.search_index is not None and urljoin(page.url, page.search_index) != index_url:
+            errors.append(f"{page.file.relative_to(public_dir)}: wrong search index URL")
+        if page.article and page.file.relative_to(public_dir).parts[0] in {"notes", "projects"}:
+            if page.search_index is None:
+                errors.append(f"{page.file.relative_to(public_dir)}: missing search index URL")
+            expected.add(unquote(page.url))
+    for number, record in enumerate(records, 1):
+        if not isinstance(record, dict) or not all(
+            isinstance(record.get(key), str) and record[key].strip() for key in ("url", "title")
+        ):
+            errors.append(f"index.json: invalid search entry {number}")
+            continue
+        url = unquote(urljoin(index_url, record["url"]))
+        if url not in expected:
+            errors.append(f"index.json: unknown search URL {url!r}")
+        elif url in seen:
+            errors.append(f"index.json: duplicate search URL {url!r}")
+        seen.add(url)
+    for url in sorted(expected - seen):
+        errors.append(f"index.json: missing article {url!r}")
     return errors
 
 
@@ -358,6 +438,7 @@ def main() -> int:
     base_url = normalized_base(args.base_url)
     pages = parse_pages(public_dir, base_url)
     errors = validate_pages(public_dir, base_url, pages)
+    errors.extend(validate_search(public_dir, base_url, pages))
     errors.extend(validate_sitemap(public_dir, base_url))
     errors.extend(validate_required(public_dir, base_url, args.required_path))
     if args.content_dir:
@@ -369,7 +450,7 @@ def main() -> int:
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    print(f"Verified {len(pages)} HTML page(s), sitemap, links, assets, titles, canonicals, and draft exclusion.")
+    print(f"Verified {len(pages)} HTML page(s), sitemap, search, links, script and style integrity, titles, canonicals, and drafts.")
     return 0
 
 

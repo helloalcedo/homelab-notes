@@ -1,0 +1,40 @@
+{
+  "commit": "3d8a1a06fb8525102a68d4ff61d3c93c1b78ce6d",
+  "cases": [
+    {
+      "case": "intact",
+      "before": "pass",
+      "after": "pass",
+      "expected_before": "pass",
+      "expected_after": "pass"
+    },
+    {
+      "case": "missing-script",
+      "before": "block",
+      "after": "block",
+      "expected_before": "block",
+      "expected_after": "block"
+    },
+    {
+      "case": "missing-index",
+      "before": "pass",
+      "after": "block",
+      "expected_before": "pass",
+      "expected_after": "block"
+    },
+    {
+      "case": "stale-link",
+      "before": "pass",
+      "after": "block",
+      "expected_before": "pass",
+      "expected_after": "block"
+    },
+    {
+      "case": "changed-script",
+      "before": "pass",
+      "after": "block",
+      "expected_before": "pass",
+      "expected_after": "block"
+    }
+  ]
+}
