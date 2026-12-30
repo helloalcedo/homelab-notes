@@ -1,0 +1,32 @@
+{
+  "commit": "3d8a1a06fb8525102a68d4ff61d3c93c1b78ce6d",
+  "file": "homelab-notes/hugo.toml",
+  "bytes": 898,
+  "cases": [
+    {
+      "expected": "match",
+      "result": "match",
+      "files": 223
+    },
+    {
+      "expected": "missing",
+      "result": "missing",
+      "path": "homelab-notes/hugo.toml"
+    },
+    {
+      "expected": "extra",
+      "result": "extra",
+      "path": "homelab-notes/extra.txt"
+    },
+    {
+      "expected": "changed",
+      "result": "changed",
+      "path": "homelab-notes/hugo.toml"
+    },
+    {
+      "expected": "wrong-commit",
+      "result": "wrong-commit",
+      "actual": "515ed16edd83194a21733c9d8ab97740ffaad071"
+    }
+  ]
+}
