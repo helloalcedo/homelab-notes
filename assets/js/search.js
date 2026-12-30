@@ -2,6 +2,8 @@
 const aliases = [
   ['network', '네트워크'], ['security', '보안'], ['homelab', '홈랩'],
   ['virtualization', '가상화'], ['backup', '백업'], ['restore', '복원', '복구'],
+  ['python', '파이썬'], ['linux', '리눅스'], ['deploy', 'deployment', '배포', 'ci/cd', 'ci-cd'],
+  ['particle', 'particles', '입자', '파티클'], ['test', '테스트', '시험'],
   ['hugo', '휴고'], ['velog', '벨로그'], ['github', '깃허브'], ['git', '깃'],
 ];
 

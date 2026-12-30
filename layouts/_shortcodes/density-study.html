@@ -1,16 +1,22 @@
-{{ $mask := (resources.Get "art/kingfisher.png").Resize "1100x jpg q93" | fingerprint }}
-<density-study data-map="{{ $mask.RelPermalink }}" hidden>
+{{- $mask := (resources.Get "art/kingfisher.png").Resize "1100x jpg q93" | fingerprint -}}
+{{- $still := resources.Get "art/particle-study.png" | fingerprint -}}
+{{- $description := "왼쪽은 물총새 전체, 오른쪽은 눈 주변을 네 배로 확대한 입자 분포" -}}
+<density-study data-map="{{ $mask.RelPermalink }}">
   <div class="study-settings">
-    <fieldset>
-      <legend class="visually-hidden">화면의 픽셀 비율 선택</legend>
-      {{ range slice 1 2 3 }}
-      <label><input type="radio" name="density" value="{{ . }}" {{ if eq . 2 }}checked{{ end }}><span>{{ . }}×</span></label>
-      {{ end }}
-    </fieldset>
-    <output aria-live="polite"></output>
+    <div class="study-ratios">
+      <span>픽셀 비율 2×</span>
+      <fieldset>
+        <legend class="visually-hidden">화면의 픽셀 비율 선택</legend>
+        {{ range slice 1 2 3 }}
+        <label><input type="radio" name="density" value="{{ . }}" {{ if eq . 2 }}checked{{ end }}><span>{{ . }}×</span></label>
+        {{ end }}
+      </fieldset>
+    </div>
+    <output aria-live="polite">표본 77,205개</output>
   </div>
   <figure>
-    <canvas width="1560" height="780" aria-label="왼쪽은 물총새 전체, 오른쪽은 눈 주변을 네 배로 확대한 입자 분포" role="img"></canvas>
+    <img alt="{{ $description }}" src="{{ $still.RelPermalink }}" width="780" height="390" loading="lazy" fetchpriority="low">
+    <canvas width="1560" height="780" aria-label="{{ $description }}" role="img"></canvas>
     <figcaption><span>전체</span><span>눈 주변 4배 확대</span></figcaption>
   </figure>
 </density-study>

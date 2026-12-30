@@ -62,6 +62,17 @@ class Release(unittest.TestCase):
         (self.site / "site.css").touch()
         self.check("integrity mismatch")
 
+    def test_interactive_study_must_ship_the_mask_and_static_fallback(self):
+        self.article.write_text(self.html + (
+            '<density-study data-map="/site/samples.jpg">'
+            '<img src="/site/still.png"></density-study>'
+        ))
+        self.check("samples.jpg")
+        (self.site / "samples.jpg").touch()
+        self.check("still.png")
+        (self.site / "still.png").touch()
+        self.check()
+
     def test_search_index_is_required_even_with_static_links(self):
         self.index.unlink()
         self.check("missing search index")

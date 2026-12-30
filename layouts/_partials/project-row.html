@@ -1,7 +1,10 @@
 {{- $number := partial "record-number.html" .page -}}
 <a class="project-row" href="{{ .page.RelPermalink }}">
   <span class="row-index">{{ printf "%02d" $number }}</span>
-  <div class="row-copy"><h2 dir="auto" style="view-transition-name:{{ partial "transition-name.html" .page }}">{{ .page.Title }}</h2><p dir="auto">{{ .page.Params.summary }}</p></div>
+  <div class="row-copy"><h2 dir="auto" style="view-transition-name:{{ partial "transition-name.html" .page }}">{{ .page.Title }}</h2>
+    <p dir="auto">{{ .page.Params.summary }}</p>
+    {{ with .page.Params.result }}<p class="project-result">{{ . }}</p>{{ end }}
+  </div>
   <div class="stack">{{ range first 3 (.page.Params.stack | default slice) }}<span>{{ . }}</span>{{ end }}</div>
   {{ partial "arrow.html" . }}
 </a>

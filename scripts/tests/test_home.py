@@ -111,6 +111,29 @@ class NavigationAndTour(unittest.TestCase):
             self.assertIn(f'datetime="2020-01-{day:02d}"', html)
             self.assertIn(f'aria-hidden="true">0{day}</span>', html)
 
+    def test_two_cases_on_cover_can_differ_from_tour_and_pdf_is_optional(self):
+        for day, slug in enumerate(["release", "restore", "third"], 1):
+            self.add_record("projects", slug, day, featured=True)
+        post = self.site / "content/projects/release.md"
+        post.write_text(post.read_text().replace("date =", 'tour = true\ndate ='))
+
+        self.assertEqual(self.cards(), ["release"])
+        index = self.site / "public/index.html"
+        home = index.read_text(encoding="utf-8")
+        self.assertEqual(home.count('class="feature-link"'), 2)
+        self.assertLess(home.index("projects/third/"), home.index("projects/restore/"))
+        self.assertNotIn("projects/release/", home)
+        self.assertNotIn("alcedo-portfolio.pdf", home)
+
+        handout = self.site / "static/alcedo-portfolio.pdf"
+        handout.parent.mkdir(exist_ok=True)
+        handout.write_bytes(b"%PDF-1.7")
+        self.build()
+        home = index.read_text(encoding="utf-8")
+        cover, reading = home.split('id="reading"', 1)
+        for section in (cover, reading):
+            self.assertIn('href="/homelab-notes/alcedo-portfolio.pdf"', section)
+
     def test_home_falls_back_to_newest_project_and_its_summary(self):
         self.add_record("projects", "first", 1)
         self.add_record("projects", "current", 2)

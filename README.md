@@ -1,113 +1,85 @@
-# Homelab Notes
+# Alcedo · Homelab Notes
 
-[사이트 보기](https://helloalcedo.github.io/homelab-notes/) · [Velog](https://velog.io/@alcedo)
+[포트폴리오 열기](https://helloalcedo.github.io/homelab-notes/) · [프로젝트 바로 보기](https://helloalcedo.github.io/homelab-notes/#reading) · [A4 한 장 요약](https://helloalcedo.github.io/homelab-notes/alcedo-portfolio.pdf) · [기술 노트](https://helloalcedo.github.io/homelab-notes/notes/)
 
-홈랩과 보안 실습을 기술 포트폴리오로 정리하는 Hugo 사이트입니다. 검증된 기술 글과 프로젝트는 이 사이트에, 편하게 읽는 이야기는 [Velog @alcedo](https://velog.io/@alcedo)에 올립니다. GitHub 저장소에는 글에서 참조하는 설정, 코드, 재현 절차를 함께 남깁니다.
+이 사이트의 소스와 빌드 결과로 두 가지 질문을 검증했습니다. 원본 폴더를 잃어도 백업이 맞는지 확인할 수 있을까요? 빌드가 성공한 뒤 검색에 필요한 파일이 사라지면 배포를 멈출 수 있을까요?
 
-홈의 첫 화면은 검은 배경 위에 흰 입자로 물총새, 수면, `Alcedo`, `HOMELAB NOTES`, `MENU`만 그립니다. 마우스를 움직이면 지나간 자리를 따라 입자가 흩어졌다가 제자리로 돌아옵니다. 화면을 누르면 파문이 퍼집니다. 메뉴를 열면 제목을 이루던 입자가 링크로 모입니다.
+| 프로젝트 | 실제로 확인한 범위 | 근거 |
+| --- | --- | --- |
+| [Git 백업 복원 검사기](https://helloalcedo.github.io/homelab-notes/projects/restore-check/) | 커밋 `3d8a1a0`의 추적 파일 223개를 ZIP과 대조했습니다. 누락, 추가, 1바이트 변경, 다른 커밋을 구분했습니다. | [검사 코드](scripts/restore_check.py) · [결과](static/evidence/restore-3d8a1a0.json) |
+| [홈랩 노트 배포 자동화](https://helloalcedo.github.io/homelab-notes/projects/building-a-record-system/) | 동일한 빌드 사본에 오류를 하나씩 넣었습니다. 기존 검사는 4가지 중 1가지를, 개선한 검사는 4가지를 모두 차단했습니다. | [검사 코드](scripts/verify-site.py) · [결과](static/evidence/release-3d8a1a0.json) |
 
-아래로 스크롤하면 [대표 프로젝트와 최근 노트 세 편](https://helloalcedo.github.io/homelab-notes/#reading)을 읽을 수 있습니다. 깃털, 영문 표제, 글 번호, 화살표와 구분선도 마우스에 반응하는 흰 입자로 그립니다. 제목, 요약, 날짜는 선택하고 복사할 수 있습니다. 글을 여는 링크와 맨 위로 가는 링크에 물총새의 푸른색을 씁니다.
+두 실험 모두 정상 사본을 먼저 검사합니다. 테스트에서 선택한 네 조건만 비교했으며, 실제 서비스의 복구 시간이나 전체 오류 탐지율은 측정하지 않았습니다. [개인 프로젝트의 작업 범위](https://helloalcedo.github.io/homelab-notes/about/)에서 도구와 작성 방식을 확인할 수 있습니다.
 
-- **Projects**와 **Notes**에서 글 목록으로 바로 이동합니다. 기존 글의 주소는 그대로입니다.
-- **Tour**에서 [여섯 장면](https://helloalcedo.github.io/homelab-notes/tour/#lab)을 둘러봅니다. 예전 홈의 `#lab`, `#work`, `#notes` 같은 링크도 해당 장면으로 연결됩니다.
-- **About**, **Search**, GitHub, Velog도 메뉴에 모았습니다. 홈에서는 `/`, `Ctrl+K`, `⌘K`로 검색을 열고 `Esc`로 메뉴를 닫습니다.
+[![검은 수면 위의 입자 물총새와 Alcedo 포트폴리오 첫 화면](static/alcedo-preview.png)](https://helloalcedo.github.io/homelab-notes/)
 
-홈 화면은 동작 줄이기 설정을 따릅니다. WebGL을 쓸 수 없어도 Canvas 2D에서 입자가 마우스에 반응합니다. 손가락으로 쓸어 올릴 때는 페이지가 그대로 스크롤됩니다. JavaScript를 꺼도 메뉴와 글 링크가 작동합니다. 구현은 [디자인 기준](docs/design.md)과 [입자 자료 출처](docs/particle-provenance.md)에 정리했습니다.
+## 실험 재현
 
-## 글의 역할
+Linux에서 Git 2.56.1, Python 3.12.14, [Hugo 0.166.0](https://github.com/gohugoio/hugo/releases/tag/v0.166.0), GNU Make로 실행했습니다. Hugo는 일반 빌드를 사용할 수 있습니다. Python 검사기는 표준 라이브러리만 사용합니다.
 
-- `content/projects/`: 문제, 선택 근거, 구현, 검증 결과와 한계를 담은 대표 프로젝트
-- `content/notes/`: 명령어, 개념, 장애 해결처럼 다시 찾을 기술 노트
-- `stories/`: Velog에 직접 게시하기 전 보관하는 개그톤 초안. GitHub Pages에는 표시되지 않습니다.
-- `static/`: 공개 이미지와 다운로드 파일. 비밀번호, 토큰, 공인 IP, 내부 호스트 이름처럼 노출하면 안 되는 정보는 넣지 않습니다.
+```sh
+git clone https://github.com/helloalcedo/homelab-notes.git
+cd homelab-notes
+make check
+make evidence
+```
 
-이 저장소는 공개되어 있으므로 초안도 GitHub에서는 읽을 수 있습니다. `draft = true`는 비공개 저장 기능이 아닙니다.
+- `make check`는 현재 코드로 단위 테스트와 프로덕션 빌드를 실행합니다. 사이트 하위 경로, 내부 링크, 중복 ID, canonical URL, 검색 색인과 실제 글 목록, 스크립트·스타일의 무결성, 초안 제외를 검사합니다.
+- `make evidence`는 [기준 커밋](https://github.com/helloalcedo/homelab-notes/tree/3d8a1a06fb8525102a68d4ff61d3c93c1b78ce6d)을 읽어 임시 디렉터리에서 두 실험을 실행합니다. 전체 Git 이력이 필요합니다. 결과가 저장된 두 JSON과 같으면 `restore matched`와 `release matched`로 시작하는 두 줄을 출력하고 종료합니다. 파일이 다르면 차이를 출력하고 실패합니다.
+- 개별 결과는 `python3 scripts/restore_drill.py` 또는 `python3 scripts/release_drill.py`로 확인합니다. 배포 실험은 파일을 한 가지씩 바꾸고 매번 원래 상태로 복구합니다. 공개 사이트에는 쓰지 않습니다.
 
-## 처음 설정할 항목
+다른 백업에 검사기를 쓸 때는 별도로 기록한 **전체 커밋 ID**를 `EXPECTED_COMMIT`에 지정합니다. 신뢰할 수 있는 독립형 Git 번들과 같은 시점에 만든 ZIP을 준비합니다. 번들에는 `HEAD` 또는 브랜치 하나가 있어야 합니다. ZIP 내부의 최상위 폴더가 `homelab-notes/`와 다르면 `--prefix`에 정확한 이름과 끝의 슬래시를 지정합니다.
 
-`hugo.toml`에서 다음 값을 확인합니다.
+```sh
+python3 scripts/restore_check.py site.bundle site.zip --commit "$EXPECTED_COMMIT"
+```
 
-- `baseURL`: 기본값은 `https://helloalcedo.github.io/homelab-notes/`
-- `title`: 사이트 이름인 `Homelab Notes`
-- `params.author`: `Alcedo`
-- `params.velogURL`: `https://velog.io/@alcedo`
+복원한 버전과 파일 목록·내용이 일치하면 `0`, 불일치하거나 지원하지 않는 입력이면 `1`, 실행을 완료하지 못하면 `2`로 종료합니다. UTF-8 경로의 일반 파일이 대상입니다. Git 외부 데이터와 서비스 설정은 별도로 백업해야 합니다.
 
-저장소 이름이나 개인 도메인을 바꾸면 `baseURL`도 함께 바꿉니다. GitHub Actions 배포에서는 Pages가 알려주는 실제 주소를 빌드에 전달하므로 사용자/프로젝트 Pages의 하위 경로를 모두 지원합니다.
+## 화면에서 확인할 수 있는 동작
 
-## 로컬에서 쓰기
+- [첫 화면](https://helloalcedo.github.io/homelab-notes/)의 물총새와 글자는 마우스를 따라 흩어졌다가 돌아오는 흰 입자입니다. [픽셀 밀도 실험](https://helloalcedo.github.io/homelab-notes/notes/mobile-particles/#study)에서 같은 물총새의 눈과 깃털을 확대해 비교할 수 있습니다.
+- [노트 읽기](https://helloalcedo.github.io/homelab-notes/notes/reader-retry/)에서 다음 글을 받지 못하면 주소와 스크롤 위치를 유지합니다. 검색 색인이 없을 때는 [전체 글 목록](https://helloalcedo.github.io/homelab-notes/search/)에서 선택할 수 있습니다.
+- [Tour](https://helloalcedo.github.io/homelab-notes/tour/#lab)는 여섯 장면으로 구성합니다. 이전 홈의 `#lab`, `#work`, `#notes` 링크도 해당 장면으로 이어집니다. 메뉴는 `Esc`로 닫고 검색은 `/`, `Ctrl+K` 또는 `⌘K`로 엽니다.
+- 동작 줄이기, 고대비 화면, Canvas 2D, JavaScript가 꺼진 환경도 고려했습니다. [디자인 기준과 확인 기록](docs/design.md) · [입자와 글꼴의 출처](docs/particle-provenance.md)
 
-[Hugo 0.166.0](https://github.com/gohugoio/hugo/releases/tag/v0.166.0)과 Python 3을 준비합니다. 이 사이트는 Hugo extended 기능이나 Node.js 패키지를 요구하지 않습니다.
+선택 검사는 Node.js 22.7 이상 또는 Python용 Playwright와 Chromium으로 실행합니다. 일반 빌드에는 이 도구들이 필요하지 않습니다.
+
+```sh
+node --test scripts/tests/*.mjs
+python3 scripts/tests/browser_harden.py
+python3 scripts/tests/browser_fonts.py
+```
+
+`browser_harden.py`는 터치 취소, 검색 실패, 노트 전환, 프로젝트와 PDF 경로, 입자 실험의 화면 복구를 확인합니다. `browser_fonts.py`는 같은 내용을 두 번 빌드해 글꼴 규칙만 바꿉니다. 2026년 12월 30일 Chromium 156에서 첫 방문 시 홈의 글꼴 요청은 15회에서 3회로, 글꼴 응답 본문은 606,020바이트에서 144,228바이트로 줄었습니다. [측정 조건과 한계](docs/design.md#font-measurement)를 함께 확인하세요.
+
+## 글 작성과 미리보기
 
 ```sh
 make serve
+make new-note SLUG=backup-check
+make new-project SLUG=restore-lab
 ```
 
-초안까지 포함한 미리보기가 열립니다. 새 글은 영문 소문자 슬러그로 만듭니다.
+`make serve`는 초안도 보여 줍니다. Hugo가 다른 경로에 있다면 `HUGO_BIN=/path/to/hugo make check`처럼 지정합니다.
+
+1. [작성 가이드](docs/writing-guide.md)에 따라 `content/projects/`에는 설계·구현·검증을, `content/notes/`에는 한 가지 절차나 문제를 기록합니다. 실제 결과와 검증 범위를 확인하고 `draft = false`로 바꿉니다.
+2. 홈은 `featured = true`인 최신 프로젝트 두 개와 최근 노트 세 편을 보여 줍니다. 대표 프로젝트가 없으면 최신 한 편을 씁니다. Tour는 `tour = true`인 프로젝트를 우선하고 추천 노트 한 편과 최신 노트를 중복 없이 고릅니다.
+3. 글을 보강할 때 공개된 PDF, 미리보기, 결과 JSON이 글과 여전히 일치하는지 확인합니다. 이 세 자료는 정적 파일입니다.
+4. Velog 글은 [초안 틀](docs/templates/velog-story.md)을 참고해 기술 원문에서 별도로 각색합니다. `stories/`와 `draft = true` 파일도 공개 저장소에 커밋하면 누구나 읽을 수 있습니다. 개인 정보, 토큰, 실제 장비 주소를 제외합니다.
 
 ```sh
-make new-note SLUG=proxmox-backup-check
-make new-project SLUG=homelab-network-segmentation
+python3 scripts/export-velog.py stories/git-backup-restore.md \
+  --article-url https://helloalcedo.github.io/homelab-notes/notes/git-backup-restore/ \
+  --output /tmp/git-backup-restore.velog.md
 ```
 
-생성된 `content/.../index.md`의 `draft = true`를 유지한 채 작성하고, 공개할 준비가 끝나면 `draft = false`로 바꿉니다. 스크린샷은 계정, 도메인, IP, 토큰, QR 코드가 보이지 않는지 먼저 확인합니다.
-
-## Tour에서 보여 줄 글 고르기
-
-프로젝트와 노트 모두 글 상단에 `featured = true`를 지정할 수 있습니다. 지정한 글이 여러 개라면 가장 최근 글을 고릅니다.
-
-- 프로젝트 카드는 대표 글 하나를 보여 줍니다. `result`에 확인한 결과를 한 문장으로 적으면 카드에 표시됩니다. 지정한 대표 글이 없으면 최신 프로젝트를, 결과가 비어 있으면 기존 요약을 사용합니다.
-- 노트 두 장에는 추천 글을 먼저 놓고, 나머지를 최신순으로 채웁니다. 추천 글과 최신 글이 겹쳐도 같은 노트가 두 번 나오지 않습니다. 짧은 카드 설명은 `cardSummary`에 적습니다.
-- 발행 장면은 대표 프로젝트의 원문과 `repository`를 연결합니다. 실제 게시한 글의 `storyURL`이 없으면 Velog 프로필로 연결합니다.
-
-노트 목록의 태그는 노트만 찾습니다. 예를 들어 `/tags/hugo/#notes`는 Hugo 노트를, `/tags/hugo/`는 해당 주제의 전체 기록을 보여 줍니다. 검색 페이지는 주소의 `q` 값으로 결과를 복원합니다. 검색창의 한영 동의어는 `assets/js/search.js`에서 관리합니다.
-
-## 빌드 검증
-
-```sh
-make check
-```
-
-검증은 임시 디렉터리에 프로덕션 사이트를 만들고 다음 항목을 확인합니다.
-
-- `/homelab-notes/` 같은 하위 경로에서 내부 링크와 이미지/CSS 파일이 실제로 존재하는지
-- 모든 HTML 페이지에 제목과 자기 자신을 가리키는 canonical URL이 있는지
-- sitemap URL이 생성 결과와 일치하는지
-- `draft = true` 글이 결과물에 포함되지 않았는지
-- 홈, Tour, 소개, 프로젝트, 노트, 검색 페이지가 생성됐는지
-- 홈 메뉴와 글 링크가 하위 경로에 맞는지, 대표 프로젝트와 최근 노트가 순서대로 표시되는지
-- Tour 전용 장면과 스크립트를 홈에서 불러오지 않는지
-- 임시 예시 글을 추가했을 때 대표 프로젝트와 추천·최신 노트가 올바르게 선정되는지
-
-Hugo가 다른 위치에 있다면 `HUGO_BIN=/path/to/hugo make check`처럼 지정할 수 있습니다.
-
-입자의 움직임과 복원, 검색어 매칭과 발췌문 검사는 Node.js 22.7 이상에서 `node --test scripts/tests/*.mjs`로 별도 실행할 수 있습니다. 패키지 설치는 필요 없습니다.
-
-## Velog 초안 만들기
-
-먼저 완성한 Hugo 원문을 바탕으로 [글 틀](docs/templates/velog-story.md)을 참고해 `stories/<같은-slug>.md`에 별도 이야기를 작성합니다. 아래 도구는 파일 형식과 링크만 변환합니다. 글을 각색하거나 Velog에 로그인·게시하지 않습니다.
-
-```sh
-python3 scripts/export-velog.py stories/proxmox-backup-check.md \
-  --article-url https://helloalcedo.github.io/homelab-notes/notes/proxmox-backup-check/ \
-  --output /tmp/proxmox-backup-check.velog.md
-```
-
-TOML 또는 YAML front matter를 제거하고, 페이지 번들에 상대 경로로 넣은 이미지·PDF·동영상 링크를 `hugo.toml`의 `baseURL`을 사용한 절대 URL로 바꿉니다. `stories/`처럼 Hugo의 `content/` 밖에 있는 파일이 상대 이미지를 사용한다면 공개될 위치를 명시합니다.
-
-```sh
-python3 scripts/export-velog.py stories/backup-disaster.md \
-  --article-url https://helloalcedo.github.io/homelab-notes/notes/proxmox-backup-check/ \
-  --output /tmp/backup-disaster.velog.md
-```
-
-변환된 초안을 읽고 비밀정보와 링크를 다시 확인한 뒤 Velog 편집기에 직접 붙여 넣습니다.
+변환기는 front matter를 제거하고 로컬 자료 링크를 공개 주소로 바꿉니다. Velog 게시와 원문 편집은 별도 작업입니다.
 
 ## GitHub Pages 배포
 
-저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 한 번 설정합니다. 이후 동작은 다음과 같습니다.
+[실행 이력](https://github.com/helloalcedo/homelab-notes/actions/workflows/pages.yml)에서 각 변경의 빌드·배포 상태를 볼 수 있습니다. [Pages 워크플로](.github/workflows/pages.yml)는 Hugo 릴리스 파일의 SHA-256을 확인한 뒤 Pages의 실제 주소로 `scripts/check.sh`를 실행합니다. 풀 리퀘스트에서는 검사만 진행합니다. `main`에 푸시하거나 `main`에서 수동 실행하면 검사를 마친 산출물을 별도 작업에서 배포합니다.
 
-- pull request: 사이트 빌드와 전체 링크 검증만 실행
-- `main` push: 같은 검증을 통과한 결과만 GitHub Pages에 배포
-- 수동 실행: `main`의 Actions 화면에서 필요할 때 재배포
+빌드에는 `contents: read`만 부여합니다. 배포 작업에만 `pages: write`와 `id-token: write`를 부여합니다. 배포가 실패하면 Actions의 **Build and verify site** 로그에서 첫 오류를 확인합니다.
 
-워크플로는 Hugo 릴리스 파일의 SHA-256을 확인하고, 빌드 작업에는 `contents: read`, 배포 작업에만 `pages: write`와 `id-token: write` 권한을 사용합니다. 배포가 실패하면 Actions의 `Build and deploy Hugo site` 실행에서 먼저 `Build and verify site` 단계를 확인합니다.
+다른 저장소에서 운영하려면 `hugo.toml`의 `baseURL`, `title`, `params`와 글에 고정된 URL을 확인하고 **Settings → Pages → Build and deployment → Source**에서 **GitHub Actions**를 선택합니다.

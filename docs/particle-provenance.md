@@ -59,6 +59,26 @@ DOM section은 캔버스가 담당하지 않는 제목, 설명, 링크, 검색 �
 
 참고 파티클 소스와 사이트 폰트의 출처는 별개다. Instrument Serif와 자체 호스팅한 Noto Serif KR WOFF2 subset은 `static/fonts/`에 각각의 SIL Open Font License 1.1 문서를 포함한다. 이 폰트 라이선스는 참고 파티클 소스에 적용되지 않으며 그 소스의 unknown 라이선스 상태를 바꾸지 않는다.
 
+## 포트폴리오의 고정 자료
+
+- `static/alcedo-preview.png`는 이 사이트의 첫 화면을 Chromium 156에서 1200×630 CSS 픽셀, 기기 배율 2, 동작 줄이기, WebGL로 렌더링한 공유용 캡처다. HTML의 Open Graph와 Twitter 카드가 같은 파일을 참조한다.
+- `assets/art/particle-study.png`는 [표본 계산 코드](https://github.com/helloalcedo/homelab-notes/blob/d527850fe3f4afde0a993252eb9a4ff38faca80e/assets/js/density-study.js)를 실행한 Canvas 2D 화면이다. 가로 390px, 세로 844px인 화면에서 픽셀 비율을 2로 놓은 표본 77,205개로 만들었다. 왼쪽은 전체, 오른쪽은 눈 주변의 4배 확대다. 가로 780px로 캡처해 스크립트나 그래픽을 사용할 수 없을 때 보여 준다. 두 PNG의 `Source` 항목에 생성 기준을 기록했다.
+- `static/alcedo-portfolio.pdf`는 2026년 12월 30일의 요약본이다. 인쇄용 HTML을 Chromium에서 A4로 출력했다. 표지의 물총새는 `landing/cloud.js`의 새 표본을 밝은 종이에 검은 점으로 다시 그렸다. QR은 `qrcode` 1.5.4로 [프로젝트 목록](https://helloalcedo.github.io/homelab-notes/#reading) 주소를 인코딩했다. 실험 결과·코드·원자료 링크와 QR은 PDF를 바꿀 때 함께 확인한다.
+
+## 한글 우선 글꼴 만들기
+
+[Google Fonts의 Noto Serif KR 가변 원본](https://github.com/google/fonts/blob/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoserifkr/NotoSerifKR%5Bwght%5D.ttf)을 사용했다. SHA-256은 `11f8d5de6f1b79195efba3828aaa2ec95c1178f5ae976fb23c8d53250a9938f3`이다. 원본 라이선스는 `static/fonts/noto-serif-kr-LICENSE.txt`와 일치한다.
+
+사이트에서 쓰는 음절 구성이 크게 바뀌면 아래 순서로 갱신할 수 있다. 저장소 루트에서 실행한다. 생성할 때 fontTools 4.57과 Brotli 1.1.0을 사용했다. 배포 시에는 두 도구와 원본 TTF가 필요하지 않다.
+
+```sh
+make build
+python3 scripts/subset_type.py /path/to/NotoSerifKR.ttf public
+make check
+```
+
+스크립트는 홈페이지에 실제로 나온 음절을 `ko-cover.woff2`, 다른 화면에서만 쓰는 음절을 `ko-reading.woff2`로 내보낸다. `assets/css/priority-fonts.css`의 `unicode-range`가 이 범위를 지정한다. 원본 글꼴 해시나 출력의 글자 집합이 다르면 생성을 중단한다. 새로운 음절과 동적 검색 결과는 기존 자체 호스팅 글꼴을 계속 사용한다.
+
 ## Validation status
 
 이 문서는 출처와 구현 의도를 기록한다. 실제로 실행한 브라우저 검증은 `docs/design.md`의 검증 기록에 적는다. GitHub Pages 배포는 별도로 확인하기 전까지 완료로 주장하지 않는다.

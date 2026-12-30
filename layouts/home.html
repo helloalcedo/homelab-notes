@@ -7,7 +7,7 @@
         <span class="name" data-ink="title">Alcedo</span>
         <span class="caption" data-ink="caption">HOMELAB NOTES</span>
       </h1>
-      <p class="description">하얀 입자로 이루어진 물총새가 검은 수면 위에 날개를 펼칩니다. 아래로 내리면 대표 프로젝트와 최근 노트를 읽을 수 있습니다.</p>
+      <p class="description">하얀 입자로 이루어진 물총새가 검은 수면 위에 날개를 펼칩니다. 아래로 내리면 프로젝트와 기술 노트를 읽을 수 있습니다.</p>
       <details class="switch">
         <summary aria-controls="destinations">
           <span class="show" data-ink="open">MENU</span>
@@ -24,10 +24,21 @@
         {{ end }}
         <div class="channels">
           <a href="{{ site.Params.githubURL }}" rel="me"><span data-ink="channel">GITHUB</span>{{ partial "diagonal-arrow.html" . }}</a>
-          <a href="{{ site.Params.velogURL }}" rel="me"><span data-ink="channel">VELOG</span>{{ partial "diagonal-arrow.html" . }}</a>
+          {{ if fileExists "static/alcedo-portfolio.pdf" }}
+          <a href="{{ "alcedo-portfolio.pdf" | relURL }}" aria-label="포트폴리오 한 장 요약 PDF"><span data-ink="channel">PDF</span>{{ partial "diagonal-arrow.html" . }}</a>
+          {{ else }}
+          <a href="{{ site.Params.repositoryURL }}"><span data-ink="channel">CODE</span>{{ partial "diagonal-arrow.html" . }}</a>
+          {{ end }}
         </div>
       </nav>
       {{ if $reading }}
+        <div class="cover-intro">
+          <p>백업과 배포를 검증하는 도구를 만듭니다.</p>
+          <div class="cover-links">
+            <a href="#reading">{{ if where site.RegularPages "Section" "projects" }}프로젝트{{ else }}노트{{ end }}<span class="verb"> 보기</span>{{ partial "particle-arrow.html" "down" }}</a>
+            <a href="{{ site.Params.repositoryURL }}" lang="en" aria-label="GitHub · Homelab Notes">GitHub{{ partial "particle-arrow.html" "diagonal" }}</a>
+          </div>
+        </div>
         <a class="dive" href="#reading" aria-label="아래 기록으로 이동">
           <svg aria-hidden="true" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 2.6">
             <path d="M2 2L14 12L26 2"/>

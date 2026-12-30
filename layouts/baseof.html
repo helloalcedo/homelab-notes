@@ -26,33 +26,46 @@
       });
     }
   </script>
-  <title>{{ if not .IsHome }}{{ .Title }} · {{ end }}{{ site.Title }}</title>
+  {{ $title := .Title }}
+  {{ if not .IsHome }}{{ $title = printf "%s · %s" .Title site.Title }}{{ end }}
+  <title>{{ $title }}</title>
+  {{ if eq .Kind "404" }}<meta name="robots" content="noindex">{{ end }}
   {{ $description := .Params.summary | default .Description | default site.Params.description }}
   <meta name="description" content="{{ $description }}">
   <meta name="author" content="{{ site.Params.author }}">
   <link rel="canonical" href="{{ .Permalink }}">
-  <meta property="og:title" content="{{ .Title }}">
+  <meta property="og:title" content="{{ $title }}">
   <meta property="og:description" content="{{ $description }}">
   <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
   <meta property="og:url" content="{{ .Permalink }}">
   <meta property="og:site_name" content="{{ site.Title }}">
   <meta property="og:locale" content="ko_KR">
-  <meta name="twitter:card" content="summary">
+  {{ $previewURL := "alcedo-preview.png" | absURL }}
+  {{ $previewAlt := "수면을 향해 날아드는 입자 물총새와 Alcedo의 홈랩 포트폴리오 첫 화면" }}
+  <meta property="og:image" content="{{ $previewURL }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="{{ $previewAlt }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ $previewURL }}">
+  <meta name="twitter:image:alt" content="{{ $previewAlt }}">
   <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ "index.xml" | relURL }}">
   <link rel="preload" href="{{ "fonts/instrument-italic.ttf" | relURL }}" as="font" type="font/ttf" crossorigin>
+  {{ $priorityFonts := resources.Get "css/priority-fonts.css" | resources.ExecuteAsTemplate "css/published.css" . }}
   {{ if .IsHome }}
   {{ $bird := resources.Get "art/kingfisher.png" }}
   {{ $mask := $bird.Resize "1100x jpg q93" | fingerprint }}
   {{ $preview := $bird.Resize "224x jpg q82" }}
   <link rel="preload" as="image" href="{{ $mask.RelPermalink }}" id="bird-density" data-preview="{{ $preview.Content | base64Encode }}">
   <style>:root{--study:url("{{ $mask.RelPermalink }}")}</style>
-  {{ $landingCSS := slice (resources.Get "css/fonts.css") (resources.Get "css/landing.css") (resources.Get "css/journal.css") | resources.Concat "css/landing-page.css" | minify | fingerprint }}
+  {{ $landingCSS := slice (resources.Get "css/fonts.css") $priorityFonts (resources.Get "css/landing.css") (resources.Get "css/journal.css") | resources.Concat "css/landing-page.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $landingCSS.RelPermalink }}" integrity="{{ $landingCSS.Data.Integrity }}">
   {{ $landing := resources.Get "js/landing/index.js" | js.Build (dict "targetPath" "js/landing.js" "format" "esm" "target" "es2020" "minify" true) | fingerprint }}
   <script type="module" src="{{ $landing.RelPermalink }}" integrity="{{ $landing.Data.Integrity }}"></script>
   {{ else }}
-  {{ $css := slice (resources.Get "css/fonts.css") (resources.Get "css/main.css") (resources.Get "css/reading.css") | resources.Concat "css/site.css" | minify | fingerprint }}
+  {{ $css := slice (resources.Get "css/fonts.css") $priorityFonts (resources.Get "css/main.css") (resources.Get "css/reading.css") (resources.Get "css/portfolio.css") | resources.Concat "css/site.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   {{ $js := resources.Get "js/main.js" | js.Build (dict "targetPath" "js/main.js" "target" "es2020" "minify" true) | fingerprint }}
   <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
@@ -77,7 +90,6 @@
 </head>
 <body{{ if $tour }} class="story-home"{{ end }}{{ if not .IsHome }} data-search-index="{{ "index.json" | relURL }}"{{ end }}>
   {{ if not .IsHome }}
-  <div class="grain" aria-hidden="true"></div>
   <a class="skip-link" href="{{ if $tour }}#lab{{ else }}#main{{ end }}"{{ if $tour }} data-scene="1"{{ end }}>본문으로 건너뛰기</a>
   {{ if $tour }}{{ partial "story-header.html" . }}{{ else }}{{ partial "header.html" . }}{{ end }}
   {{ end }}

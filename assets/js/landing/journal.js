@@ -74,12 +74,15 @@ function movingBounds({ active, points, offsets }) {
   return { left, top, right, bottom };
 }
 
-export function drawJournal(motion) {
-  const journal = document.querySelector('#reading');
+export function drawJournal(motion, journal = document.querySelector('#reading')) {
   if (!journal) return;
-  const stage = journal.parentElement;
+  // A heading owns its padded surface. The home journal instead shares one
+  // surface across every row so strokes can pass from one line to the next.
+  const heading = journal.hasAttribute('data-mark');
+  const stage = heading ? journal : journal.parentElement;
   const canvas = document.createElement('canvas');
-  canvas.id = 'ink-layer';
+  if (heading) canvas.className = 'mark-layer';
+  else canvas.id = 'ink-layer';
   canvas.setAttribute('aria-hidden', 'true');
   let ink;
   try { ink = inkRenderer(canvas); } catch { return; }

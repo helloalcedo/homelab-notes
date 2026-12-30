@@ -1,6 +1,8 @@
 {{ define "main" }}
 {{- $projects := (where site.RegularPages "Section" "projects").ByDate.Reverse -}}
 {{- $project := first 1 (where $projects "Params.featured" true) | default (first 1 $projects) -}}
+{{- /* The deployment sequence illustrates the project that publishes this site. */ -}}
+{{- $project = first 1 (where $projects "Params.tour" true) | default $project -}}
 {{- $notes := (where site.RegularPages "Section" "notes").ByDate.Reverse -}}
 {{- $picked := first 1 (where $notes "Params.featured" true) -}}
 {{- $cards := first 2 (union $picked $notes) -}}
@@ -20,25 +22,27 @@
 
   <section class="story-scene story-side" data-panel="1" id="lab" aria-labelledby="lab-title">
     <div class="scene-copy">
-      <p class="scene-eyebrow" style="--i:0">01 — HOMELAB<span>탐구 주제</span></p>
-      <h2 id="lab-title"><span class="line" style="--i:1"><span>연결을 이해하고,</span></span><span class="line" style="--i:2"><span>경계를 설계합니다.</span></span></h2>
-      <p class="scene-description" style="--i:3">서비스에 연결되는 경로와<br>접근 권한을 결정하는 조건을 공부합니다.</p>
-      <a class="scene-link" style="--i:4" href="{{ "about/" | relURL }}">어떤 기록을 남기는가 {{ partial "arrow.html" . }}</a>
+      <h2 id="lab-title"><span class="line" style="--i:0"><span>원본이 없어도</span></span><span class="line" style="--i:1"><span>복원할 수 있을까요?</span></span></h2>
+      <p class="scene-description" style="--i:2">Git 번들로 복원한 뒤<br>버전과 파일 내용을 따로 확인합니다.</p>
+      {{ with site.GetPage "projects/restore-check" }}
+      <a class="scene-link" style="--i:3" href="{{ .RelPermalink }}#results">복원 실험 보기 {{ partial "arrow.html" . }}</a>
+      {{ else }}
+      <a class="scene-link" style="--i:3" href="{{ "about/" | relURL }}">홈랩 노트 소개 {{ partial "arrow.html" . }}</a>
+      {{ end }}
     </div>
     <div class="scene-topics">
-      <span>네트워크<small>DNS · TCP/IP</small></span>
-      <span>가상화<small>VM · 컨테이너</small></span>
-      <span>보안<small>인증 · 권한</small></span>
+      <span>이력<small>git fsck</small></span>
+      <span>버전<small>커밋 ID</small></span>
+      <span>파일<small>ZIP 대조</small></span>
     </div>
-    <p class="diagram-note">연결과 경계를 표현한 개념도</p>
+    <p class="diagram-note">복원 검사에서 확인하는 세 항목</p>
   </section>
 
   <section class="story-scene story-side" data-panel="2" id="work" aria-labelledby="work-title">
     <div class="scene-copy">
-      <p class="scene-eyebrow" style="--i:0">02 — PROJECTS<span>대표 프로젝트</span></p>
-      <h2 id="work-title"><span class="line" style="--i:1"><span>생각은 코드로,</span></span><span class="line" style="--i:2"><span>코드는 동작으로.</span></span></h2>
-      <p class="scene-description" style="--i:3">만드는 과정과 선택한 이유,<br>실제로 확인한 결과까지.</p>
-      <a class="scene-link" style="--i:4" href="{{ "projects/" | relURL }}">프로젝트 모아 보기 {{ partial "arrow.html" . }}</a>
+      <h2 id="work-title"><span class="line" style="--i:0"><span>빌드가 끝나면</span></span><span class="line" style="--i:1"><span>배포해도 될까요?</span></span></h2>
+      <p class="scene-description" style="--i:2">검색 결과와 파일을 대조한 뒤<br>검사를 통과한 사이트만 배포합니다.</p>
+      <a class="scene-link" style="--i:3" href="{{ "projects/" | relURL }}">프로젝트 모아 보기 {{ partial "arrow.html" . }}</a>
     </div>
     <div class="particle-code" data-particle-code aria-label="이 사이트의 Hugo 설정 예시"><pre><code><span class="code-muted"># hugo.toml — Homelab Notes</span>
 title = <span class="code-accent">'Homelab Notes'</span>
@@ -53,7 +57,7 @@ locale = <span class="code-accent">'ko-KR'</span>
     <article class="particle-project" data-particle-widget data-reader-frame>
       <div class="widget-head" data-particle-rule><span class="widget-status"><i data-particle-status></i>SELECTED PROJECT</span><span>{{ .Params.period }}</span></div>
       <h3 dir="auto">{{ .Title }}</h3>
-      <p class="project-result" dir="auto">{{ .Params.result | default .Params.summary }}</p>
+      <p class="project-result" dir="auto">{{ .Params.tourResult | default .Params.result | default .Params.summary }}</p>
       <ol class="widget-pipeline" aria-label="배포 과정"><li><i data-particle-step aria-hidden="true"></i>BUILD</li><li><i data-particle-step aria-hidden="true"></i>VERIFY</li><li><i data-particle-step aria-hidden="true"></i>DEPLOY</li></ol>
       {{ with .Params.stack }}<p class="widget-stack" aria-label="사용 기술">{{ range first 3 . }}<span data-particle-chip>{{ . }}</span>{{ end }}</p>{{ end }}
       <div class="project-scene-links"><a data-reader-link data-particle-button href="{{ .RelPermalink }}" aria-label="{{ .Title }} 글 읽기">글 읽기 {{ partial "arrow.html" . }}</a>{{ with .Params.repository }}<a data-particle-button href="{{ . }}" aria-label="{{ $projectTitle }} 코드 저장소">코드 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}</div>
@@ -69,10 +73,9 @@ locale = <span class="code-accent">'ko-KR'</span>
 
   <section class="story-scene story-side" data-panel="3" id="notes" aria-labelledby="notes-title">
     <div class="scene-copy">
-      <p class="scene-eyebrow" style="--i:0">03 — FIELD NOTES<span>기술 노트</span></p>
-      <h2 id="notes-title"><span class="line" style="--i:1"><span>흩어진 경험을,</span></span><span class="line" style="--i:2"><span>다시 꺼낼 지식으로.</span></span></h2>
-      <p class="scene-description" style="--i:3">절차와 조건을 적고,<br>미래의 내가 다시 실행할 수 있게.</p>
-      <a class="scene-link" style="--i:4" href="{{ "notes/" | relURL }}">노트 모아 보기 {{ partial "arrow.html" . }}</a>
+      <h2 id="notes-title"><span class="line" style="--i:0"><span>같은 문제를</span></span><span class="line" style="--i:1"><span>다시 풀려면?</span></span></h2>
+      <p class="scene-description" style="--i:2">문제가 생긴 조건과<br>해결을 확인한 방법을 적습니다.</p>
+      <a class="scene-link" style="--i:3" href="{{ "notes/" | relURL }}">노트 모아 보기 {{ partial "arrow.html" . }}</a>
     </div>
     <div class="particle-notes">
       {{ range $note := $cards }}
@@ -80,8 +83,8 @@ locale = <span class="code-accent">'ko-KR'</span>
         {{- if in $picked $note }}{{ $label = "추천 노트" }}{{ else if eq $note (index $notes 0) }}{{ $label = "최신 노트" }}{{ end }}
         <a class="particle-note" data-particle-note data-reader-frame data-reader-link href="{{ $note.RelPermalink }}">
           <span class="frame-label" data-particle-note-rule>{{ printf "%02d" (partial "record-number.html" $note) }} / {{ $label }}</span>
-          <h3 dir="auto">{{ $note.Title }}</h3>
-          <p dir="auto">{{ $note.Params.cardSummary | default $note.Params.summary }}</p>
+          <h3 dir="auto">{{ $note.Params.tourTitle | default $note.Title }}</h3>
+          <p dir="auto">{{ $note.Params.tourSummary | default $note.Params.cardSummary | default $note.Params.summary }}</p>
           <span class="note-detail" data-particle-note-detail aria-hidden="true"></span>
           <span class="note-open">노트 읽기 {{ partial "arrow.html" $ }}</span>
         </a>
@@ -97,16 +100,17 @@ locale = <span class="code-accent">'ko-KR'</span>
 
   <section class="story-scene story-side" data-panel="4" id="stories" aria-labelledby="stories-title">
     <div class="scene-copy">
-      <p class="scene-eyebrow" style="--i:0">04 — ONE EXPERIMENT<span>발행 과정</span></p>
-      <h2 id="stories-title"><span class="line" style="--i:1"><span>하나의 실험,</span></span><span class="line" style="--i:2"><span>두 가지 이야기.</span></span></h2>
-      <p class="scene-description" style="--i:3">기술적인 근거는 이곳에.<br>웃으며 읽는 삽질 이야기는 벨로그에.</p>
-      {{ range $project }}<a class="scene-link" style="--i:4" href="{{ .RelPermalink }}"><span dir="auto">{{ .Title }}</span> {{ partial "arrow.html" . }}</a>{{ end }}
+      <h2 id="stories-title"><span class="line" style="--i:0"><span>하나의 실험,</span></span><span class="line" style="--i:1"><span>두 가지 이야기.</span></span></h2>
+      <p class="scene-description" style="--i:2">검증 과정은 원문에 남기고<br>벨로그용 이야기로 다시 풀어 씁니다.</p>
+      {{ range $project }}<a class="scene-link" style="--i:3" href="{{ .RelPermalink }}"><span dir="auto">{{ .Title }}</span> {{ partial "arrow.html" . }}</a>{{ end }}
     </div>
     {{ $example := index $project 0 }}
+    {{ $story := (site.GetPage "notes").RelPermalink }}
+    {{ with site.GetPage "notes/two-voices" }}{{ $story = .RelPermalink }}{{ end }}
     <nav class="flow-labels" aria-label="프로젝트 관련 자료">
       <span class="flow-node flow-source" aria-hidden="true"><i data-particle-node></i><b>실험</b></span>
       <a class="flow-node flow-technical" href="{{ with $example }}{{ .RelPermalink }}{{ else }}{{ "about/" | relURL }}{{ end }}"><i data-particle-node></i><b>HUGO</b><small>{{ if $example }}기술 원문{{ else }}사이트 소개{{ end }}</small></a>
-      <a class="flow-node flow-story" href="{{ with $example }}{{ .Params.storyURL | default site.Params.velogURL }}{{ else }}{{ site.Params.velogURL }}{{ end }}"><i data-particle-node></i><b>VELOG</b><small>{{ if and $example $example.Params.storyURL }}관련 이야기{{ else }}프로필{{ end }}</small></a>
+      <a class="flow-node flow-story" href="{{ with $example }}{{ .Params.storyURL | default $story }}{{ else }}{{ $story }}{{ end }}"><i data-particle-node></i><b>VELOG</b><small>{{ if and $example $example.Params.storyURL }}관련 이야기{{ else }}글 쓰는 법{{ end }}</small></a>
       <a class="flow-node flow-code" href="{{ with $example }}{{ .Params.repository | default site.Params.githubURL }}{{ else }}{{ site.Params.githubURL }}{{ end }}"><i data-particle-node></i><b>GITHUB</b><small>{{ if and $example $example.Params.repository }}소스 코드{{ else }}프로필{{ end }}</small></a>
       <span class="flow-node flow-result" aria-hidden="true"><i data-particle-node></i><b>기록</b></span>
     </nav>
@@ -114,8 +118,7 @@ locale = <span class="code-accent">'ko-KR'</span>
 
   <section class="story-scene story-finale" data-panel="5" id="explore" aria-labelledby="explore-title">
     <div class="final-copy">
-      <p class="scene-eyebrow" style="--i:0">05 — KEEP ASKING<span>기록 검색</span></p>
-      <h2 id="explore-title"><span class="line" style="--i:1"><span>다음 기록을, 찾아보세요.</span></span></h2>
+      <h2 id="explore-title"><span class="line" style="--i:0"><span>다음 기록을 찾아보세요.</span></span></h2>
     </div>
     <form class="particle-search" action="{{ "search/" | relURL }}" method="get">
       <div class="particle-search-wrap" data-particle-final>
@@ -125,12 +128,12 @@ locale = <span class="code-accent">'ko-KR'</span>
         <button type="submit" data-particle-final-button aria-label="기록 검색하기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 18V6m-5 5 5-5 5 5" stroke="currentColor" stroke-width="1.3"/></svg></button>
       </div>
       <div class="search-caption" role="group" aria-label="추천 검색어">
-        {{ range slice "backup" "hugo" "velog" }}
+        {{ range slice "backup" "python" "webgl" }}
           {{ if index site.Taxonomies.tags . }}<a href="{{ "search/" | relURL }}?q={{ . }}">{{ . }}</a>{{ end }}
         {{ end }}
       </div>
     </form>
-    <nav class="final-links" aria-label="기록 더 보기"><a href="{{ "projects/" | relURL }}">Projects</a><a href="{{ "notes/" | relURL }}">Notes</a><a href="{{ site.Params.githubURL }}">GitHub</a><a href="{{ site.Params.velogURL }}">Velog</a></nav>
+    <nav class="final-links" aria-label="기록 더 보기"><a href="{{ "projects/" | relURL }}">Projects</a><a href="{{ "notes/" | relURL }}">Notes</a><a href="{{ site.Params.githubURL }}">GitHub</a><a href="{{ "about/" | relURL }}">About</a></nav>
     <a class="return-intro" href="#intro" data-scene="0">수면으로 ↑</a>
   </section>
 </div>

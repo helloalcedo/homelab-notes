@@ -9,15 +9,24 @@
         <span class="record-number">{{ printf "%02d" (partial "record-number.html" .) }}</span>
         {{ with .Params.category }}{{ if ne (lower .) (lower $.CurrentSection.Title) }}<span>{{ . }}</span>{{ end }}{{ end }}
       </div>
-      {{ with .Params.repository }}<a class="text-link repository-link" href="{{ . }}">구현 저장소 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}
+      {{ with .Params.repository }}<a class="text-link repository-link" href="{{ . }}">구현 코드 {{ partial "diagonal-arrow.html" $ }}</a>{{ end }}
     </div>
     <div class="article-lead">
       <h1 style="view-transition-name:{{ partial "transition-name.html" . }}">{{ .Title }}</h1>
       {{ with .Params.summary }}<p class="article-summary">{{ . }}</p>{{ end }}
+      {{ if .Params.experiment }}
+      <div class="case-outcome">
+        <p>{{ .Params.result }}</p>
+        <a href="#results">검증 결과 {{ partial "arrow.html" . }}</a>
+      </div>
+      {{ end }}
       <div class="article-info">
         <div class="article-meta">
           <span>{{ site.Params.author }}</span>
-          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+          {{ with .Params.role }}<span>{{ . }}</span>{{ end }}
+          {{ with .Params.period }}<span>{{ . }}</span>{{ else }}
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+          {{ end }}
           <span>{{ .ReadingTime }}분 읽기</span>
         </div>
         {{ with .Params.stack }}<div class="article-stack">{{ range . }}<span>{{ . }}</span>{{ end }}</div>{{ end }}
@@ -46,6 +55,20 @@
       </div>
       <p class="copy-status" role="status" data-copy-status></p>
       {{ with .Params.storyURL }}<a class="story-reference" href="{{ . }}">이 실험의 이야기를 벨로그에서 읽기 {{ partial "arrow.html" $ }}</a>{{ end }}
+      {{ if eq .Section "projects" }}
+        {{ $others := where .CurrentSection.RegularPages.ByDate.Reverse "RelPermalink" "ne" .RelPermalink }}
+        {{ with first 1 $others }}
+          <nav class="related-case" aria-label="다른 프로젝트">
+          {{ range . }}
+            <a href="{{ .RelPermalink }}">
+              <span>다른 프로젝트</span>
+              <strong>{{ .Title }}</strong>
+              {{ partial "arrow.html" . }}
+            </a>
+          {{ end }}
+          </nav>
+        {{ end }}
+      {{ end }}
       {{ partial "note-pagination.html" . }}
     </div>
   </div>

@@ -182,15 +182,6 @@
   overflow-wrap: anywhere;
 }
 
-.archive .note-category {
-  display: block;
-  margin-bottom: .25rem;
-  color: var(--muted);
-  font: 400 .6875rem / 1.4 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .archive .note-row > time {
   color: var(--muted);
   font: 400 .6875rem / 1.4 var(--mono);
@@ -294,7 +285,8 @@
 
 .article .article-nav,
 .article .article-info { justify-content: space-between; }
-.article .article-path { text-transform: uppercase; gap: .25rem .75rem; }
+.article .article-path { font-size: .75rem; text-transform: uppercase; gap: .25rem .75rem; }
+.article .article-path .back-link { font-size: inherit; }
 .article .record-number { color: var(--fg); }
 .article .repository-link {
   min-height: 44px;
@@ -493,8 +485,8 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font: 400 9px / 1.4 var(--mono);
-  letter-spacing: 0.12em;
+  font: 400 .75rem / 1.4 var(--mono);
+  letter-spacing: .06em;
   text-transform: uppercase;
   pointer-events: none;
 }

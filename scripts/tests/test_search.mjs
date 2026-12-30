@@ -22,6 +22,22 @@ test('query terms match across fields, with AND between groups', () => {
   assert.deepEqual(titles('  '), []);
 });
 
+test('technical terms find the same work in Korean and English', () => {
+  const work = [
+    { title: '작업 배포', tags: ['python'] },
+    { title: '파일 복구', content: 'Python 테스트' },
+    { title: '모바일 입자', tags: ['webgl'] },
+  ];
+  const hits = query => searchRecords(work, query).matches.map(hit => hit.record.title);
+  for (const query of ['ci-cd', 'ＣＩ／ＣＤ', 'Deploy', 'deployment', '배포 파이썬']) {
+    assert.deepEqual(hits(query), ['작업 배포']);
+  }
+  assert.deepEqual(hits('restore test'), ['파일 복구']);
+  assert.deepEqual(hits('복원 시험'), hits('restore test'));
+  assert.deepEqual(hits('파티클'), ['모바일 입자']);
+  assert.deepEqual(hits('PARTICLES'), hits('파티클'));
+});
+
 test('results show the matching sentence or the matching tag', () => {
   const { matches, words } = searchRecords(records, 'network');
   assert.equal(matches[2].description, '네트워크 연결을 확인합니다.');

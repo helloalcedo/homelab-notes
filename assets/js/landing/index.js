@@ -143,8 +143,8 @@ cover.addEventListener('pointermove', event => {
 }, { passive: true });
 // Only taps and clicks launch a wave. A swipe belongs to native scrolling.
 cover.addEventListener('click', event => {
-  if (event.target.closest('.dive')) return pauseForScroll();
-  if (event.target.closest('summary, nav')) return;
+  if (event.target.closest('a[href="#reading"]')) return pauseForScroll();
+  if (event.target.closest('summary, nav, a')) return;
   if (menu.open) return closeMenu();
   if (!animated()) return;
   track(event, true);
@@ -257,8 +257,11 @@ async function start() {
   layout();
 }
 
-if (typeof ResizeObserver === 'function') new ResizeObserver(relayout).observe(cover);
-else addEventListener('resize', relayout);
+if (typeof ResizeObserver === 'function') {
+  const observer = new ResizeObserver(relayout);
+  observer.observe(cover);
+  cover.querySelectorAll('.cover-links a').forEach(a => observer.observe(a));
+} else addEventListener('resize', relayout);
 if (typeof IntersectionObserver === 'function') new IntersectionObserver(([entry]) => {
   // Shared edges count as intersecting even when the whole cover is above
   // the viewport, including direct visits to #reading.

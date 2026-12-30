@@ -50,7 +50,7 @@
 }
 #reading .inked { color: transparent; }
 #reading.drawn .dots { visibility: hidden; transform: none; }
-#reading.drawn li::before, #reading.drawn ol::after { background-image: none; }
+#reading.drawn .recent li::before, #reading.drawn ol::after { background-image: none; }
 
 /* Give the feather its own track. The project link never sits under the
    illustration, even when the summary, font size or available width changes. */
@@ -65,8 +65,8 @@
 #project-heading {
   grid-area: heading;
   --size: min(20cqi, 7rem);
-  width: min(100%, 19.5rem);
-  aspect-ratio: 2.83;
+  width: min(100%, 21.5rem);
+  aspect-ratio: 3.24;
   margin-bottom: .5rem;
 }
 .feather {
@@ -76,16 +76,36 @@
   aspect-ratio: 560 / 540;
   pointer-events: none;
 }
-.feature-link { grid-area: copy; align-self: start; min-width: 0; }
-#project-title {
+.feature-copy { grid-area: copy; align-self: start; min-width: 0; }
+.feature-link { display: block; padding-block: .5rem; }
+.feature-link + .feature-link { margin-top: clamp(1.25rem, 3cqi, 2rem); }
+.feature-link h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5em;
   font-size: clamp(1.375rem, 6.6cqi, 2rem);
   line-height: 1.4;
   letter-spacing: -.02em;
-  margin-bottom: 1rem;
+  margin-bottom: .625rem;
   text-wrap: balance;
 }
-#reading .feature-link p { text-wrap: balance; }
-.feature-link p + p { margin-top: .75rem; }
+.feature-link h3 .dots { width: 1em; height: 1em; }
+.feature-link p { max-width: 32em; }
+.feature-link p + p { margin-top: .625rem; }
+.tool-list {
+  display: block;
+  color: #adadad;
+  margin-top: .625rem;
+  font: 400 clamp(.875rem, 1.42cqi, 1rem)/1.5 var(--label);
+  letter-spacing: .015em;
+}
+.portfolio-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(1.25rem, 3cqi, 2rem);
+  margin-top: 1rem;
+}
 .read-link {
   display: inline-flex;
   gap: .5em;
@@ -96,7 +116,6 @@
   font-size: .9375rem;
   font-weight: 500;
 }
-#project-action { margin-top: 1rem; font-size: 1em; }
 .dots { flex: none; width: 1.5em; height: 1.5em; color: #fff; }
 .dots.diagonal { rotate: -45deg; }
 .dots.up { rotate: -90deg; width: 1.4em; height: 1.4em; }
@@ -143,7 +162,12 @@
 }
 .reading-note .dots { margin-top: .25rem; width: 1.25em; height: 1.25em; opacity: .92; }
 footer.reading-line { margin-top: auto; padding-top: clamp(2rem, 5cqi, 3.5rem); }
-footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-ratio: 3.4; opacity: .94; }
+footer .signature { display: grid; align-items: center; min-height: 44px; width: min(26%, 7.5rem); }
+footer [data-ink] { --size: min(8cqi, 2.75rem); width: 100%; aspect-ratio: 3.4; opacity: .94; }
+footer nav { display: flex; gap: clamp(1rem, 2.5cqi, 2rem); margin-inline-end: auto; margin-inline-start: 2cqi; }
+footer nav a { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; font-size: .9375em; }
+footer nav a .dots { width: 1.1em; height: 1.1em; }
+footer nav a:hover { color: var(--kingfisher); }
 
 @container journal (min-width: 38rem) {
   .reading-note {
@@ -160,13 +184,12 @@ footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-
 @container journal (min-width: 46rem) {
   .feature {
     grid-template-areas: "heading art" "copy art";
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     gap: clamp(1.5rem, 3cqi, 2rem) 5%;
   }
-  #project-heading { --size: min(11cqi, 7rem); width: 61%; margin: 0; }
+  #project-heading { --size: min(9.75cqi, 6.5rem); width: 61%; margin: 0; }
   .feather { align-self: center; width: 100%; }
-  #project-title { font-size: clamp(1.625rem, 3.65cqi, 2.5rem); margin-bottom: 1.25rem; }
-  #project-action { margin-top: 1.5rem; }
+  .feature-link h3 { font-size: clamp(1.625rem, 3.18cqi, 2.125rem); margin-bottom: .75rem; }
   #notes-heading { width: 22%; --size: min(8cqi, 5.5rem); }
   .recent .reading-line { align-items: end; }
 }
@@ -180,7 +203,8 @@ footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-
 }
 @media (hover: hover) {
   #reading:not(.drawn) a:hover :is(.dots, .number) { opacity: 1; }
-  #reading .reading-note:hover h3 { color: var(--kingfisher); }
+  #reading :is(.reading-note, .feature-link):hover h3 { color: var(--kingfisher); }
+  #reading .read-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   #reading h3 { transition: color .14s; }
@@ -191,7 +215,7 @@ footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-
 @media (scripting: none), (forced-colors: active), print {
   .feature { grid-template-areas: "heading" "copy"; grid-template-columns: minmax(0, 1fr); }
   .feather { display: none; }
-  .feature-link { max-width: 42rem; }
+  .feature-copy { max-width: 42rem; }
   #project-heading { margin-bottom: 0; width: min(100%, 19.5rem); --size: min(20vw, 7rem); }
   #reading [data-ink] { justify-content: start; }
 }
@@ -201,4 +225,53 @@ footer [data-ink] { --size: min(8cqi, 2.75rem); width: min(23%, 7.5rem); aspect-
   #reading.drawn .dots { visibility: visible; }
   .recent li { border-block-start: 1px dotted CanvasText; }
   #reading a:focus-visible { outline-color: Highlight; }
+}
+
+/* Keep the current projects and recent posts on paper even when a visitor
+   prints the live page with the menu open or background graphics disabled. */
+@media print {
+  @page { size: A4; margin: 16mm 18mm; }
+  :root { color-scheme: light; background: white; color: #151515; --kingfisher: #114959; --secondary: #292929; }
+  #flight, .composition::before, .switch, #destinations, .dive, .cover-links, .description,
+  #ink-layer, #reading .dots, .portfolio-links, .read-link, footer.reading-line > :not(.print-sources) { display: none; }
+  .cover, .composition, .identity, .name, .caption, .cover-intro {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    transform: none;
+    overflow: visible;
+    contain: none;
+  }
+  .cover { container-type: normal; padding-bottom: 14pt; border-bottom: 1pt solid; }
+  .composition .identity, .composition .cover-intro, .cover-intro p {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: #151515;
+    text-align: start;
+  }
+  .identity .name, .identity .caption { display: inline; }
+  .identity .name { font-size: 40pt; }
+  .identity { font-size: 40pt; }
+  .identity .caption { font-size: 8pt; letter-spacing: .25em; }
+  .cover-intro { margin: 8pt 0 0; font-size: 13pt; }
+  #reading { display: block; width: auto; min-height: 0; padding: 0; font-size: 11.5pt; line-height: 1.75; }
+  #reading [data-ink] { width: auto; aspect-ratio: auto; color: #151515; font-size: 23pt; line-height: 1.2; }
+  .feature, .feature-copy, .reading-line { display: block; margin: 0; max-width: none; }
+  #reading h2 { margin: 18pt 0 12pt; }
+  #reading h2::after, .recent li::before, .recent ol::after { display: none; }
+  .feature-link { padding: 0; break-inside: avoid; }
+  .feature-link + .feature-link { margin-top: 18pt; }
+  .feature-link h3 { margin-bottom: 3pt; font-size: 14pt; }
+  .feature-link p { max-width: none; }
+  .tool-list, .reading-note time { color: #424242; font-size: 9.75pt; margin-top: 3pt; }
+  .recent .reading-line { margin-bottom: 0; }
+  .reading-note { grid-template-columns: 24pt 1fr auto; gap: 7pt; padding-block: 12pt; break-inside: avoid; }
+  #reading .number { font-size: 16pt; }
+  .note-copy h3 { font-size: 11.5pt; }
+  #reading .note-copy p { font-size: 10.75pt; margin-top: 2pt; }
+  .reading-note time { grid-area: 1 / 3; letter-spacing: 0; }
+  footer.reading-line { padding-top: 17pt; }
+  .print-sources { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3pt 12pt; padding-top: 10pt; border-top: 1pt solid; color: var(--kingfisher); font: 10pt/1.4 var(--label); }
 }

@@ -10,7 +10,7 @@ titleCaseStyle = 'none'
 
 [params]
   author = 'Alcedo'
-  description = '홈랩과 보안을 공부하며 남기는 설계, 실험, 검증의 기록.'
+  description = 'Alcedo가 홈랩에서 Git 백업과 배포 과정을 검증한 실험, 코드와 기술 노트.'
   githubURL = 'https://github.com/helloalcedo'
   repositoryURL = 'https://github.com/helloalcedo/homelab-notes'
   velogURL = 'https://velog.io/@alcedo'

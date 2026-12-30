@@ -135,6 +135,17 @@ export function writeType(emit, controls) {
   const random = randomGenerator(4816);
   const type = (key, response = 0) => lettering(label, document.querySelector('[data-ink="' + key + '"]'), response, random);
   const name = type('title', 1).concat(type('caption', .18));
+  // Follow each native link, even if a late font changes its width. These
+  // grains join the wordmark on its way to the open navigation.
+  for (const path of document.querySelectorAll('.cover-links .dots path')) {
+    const matrix = path.getScreenCTM();
+    if (!matrix || !path.getBoundingClientRect().width) continue;
+    const diameter = Math.hypot(matrix.a, matrix.b) * 2.35;
+    for (let d = 0, end = path.getTotalLength(); d <= end + .03; d += 3.8) {
+      const point = path.getPointAtLength(d).matrixTransform(matrix);
+      name.push([point.x, point.y, diameter, .96, .14]);
+    }
+  }
   const links = [];
   for (let i = 1; i < controls.length; i++) {
     const link = controls[i];

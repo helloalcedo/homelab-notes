@@ -44,11 +44,21 @@ function samples(map, ratio) {
 class DensityStudy extends HTMLElement {
   connectedCallback() {
     this.controller = new AbortController();
-    this.mount(this.controller.signal).catch(() => { this.hidden = true; });
+    const { signal } = this.controller;
+    this.mount(signal).catch(() => {
+      if (!signal.aborted) this.showStill();
+    });
   }
 
   disconnectedCallback() {
     this.controller?.abort();
+    this.showStill();
+  }
+
+  showStill() {
+    this.removeAttribute('data-live');
+    const output = this.querySelector('output');
+    if (output) output.value = output.defaultValue;
   }
 
   async mount(signal) {
@@ -108,15 +118,15 @@ class DensityStudy extends HTMLElement {
     const reset = () => { stop(); draw(); };
     motion.addEventListener?.('change', reset, { signal });
     document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); }, { signal });
-    canvas.addEventListener('contextlost', () => { stop(); this.hidden = true; }, { signal });
+    canvas.addEventListener('contextlost', () => { stop(); this.showStill(); }, { signal });
     canvas.addEventListener('contextrestored', () => {
       ink.set(2 * side, side);
       select();
-      this.hidden = false;
+      this.setAttribute('data-live', '');
     }, { signal });
     signal.addEventListener('abort', stop);
     select();
-    this.hidden = false;
+    this.setAttribute('data-live', '');
   }
 }
 

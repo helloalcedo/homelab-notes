@@ -1,13 +1,8 @@
 +++
-title = "홈랩 기록실"
+title = "Alcedo · 홈랩 엔지니어링 포트폴리오"
 date = 2026-09-24
-summary = "홈랩과 보안을 공부하며 남긴 프로젝트와 재현 가능한 기술 노트"
+lastmod = 2026-12-30
+summary = "Alcedo의 홈랩 포트폴리오. Git 백업을 복원하고 배포 오류를 재현한 과정과 Python 검사 코드, 테스트 결과를 공개합니다."
 category = "home"
 draft = false
 +++
-
-홈랩과 보안을 공부하며 내린 판단, 실행한 절차, 확인한 결과를 기록합니다.
-
-프로젝트에서는 문제 해결의 전체 흐름을, 노트에서는 다시 실행할 수 있는 작은 단위를 다룹니다. 공개할 수 없는 주소, 계정, 인증 정보와 내부 구성은 제거하고 확인 가능한 근거만 남깁니다.
-
-가볍게 풀어 쓴 이야기는 [Alcedo의 Velog](https://velog.io/@alcedo), 공개 가능한 구현 자료는 [GitHub](https://github.com/helloalcedo)에서 이어집니다.

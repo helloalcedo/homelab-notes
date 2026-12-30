@@ -1,6 +1,7 @@
 // A small particle kingfisher for the static pages: it perches on the footer rule (or on
 // its own waterline), breathes, glances toward the pointer and ruffles when touched.
 // Canvas 2D only, paused off-screen, and drawn once for reduced motion.
+import { drawJournal } from './landing/journal.js';
 import { ANATOMY, REGION, designSamples } from './scenes/kingfisher.js';
 
 const TAU = Math.PI * 2;
@@ -186,6 +187,9 @@ export function mountKingfisher(container, { count = 1500, water = false, birdWi
   if (motion.addEventListener) motion.addEventListener('change', () => { draw(); schedule(); });
   return { canvas, draw };
 }
+
+const motion = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+for (const heading of document.querySelectorAll('[data-mark]')) drawJournal(motion, heading);
 
 const pagePerch = document.querySelector('.page-perch[data-kingfisher]');
 document.querySelectorAll('[data-kingfisher]').forEach(container => {

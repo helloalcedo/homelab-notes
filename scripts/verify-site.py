@@ -75,7 +75,7 @@ class PageParser(HTMLParser):
         if tag == "link" and "stylesheet" in values.get("rel", "").split() and "href" in values:
             self.assets.setdefault(values["href"], set()).add(values.get("integrity", ""))
 
-        for attribute in ("href", "src", "poster", "action", "data"):
+        for attribute in ("href", "src", "poster", "action", "data", "data-map"):
             if attribute in values:
                 self.references.append((f"{tag}[{attribute}]", values[attribute]))
         for attribute in ("srcset",):

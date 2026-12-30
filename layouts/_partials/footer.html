@@ -1,1 +1,20 @@
-<footer class="site-footer shell"><div class="footer-perch" data-kingfisher aria-hidden="true"></div><div class="footer-top"><div><a class="footer-title" href="{{ site.Home.RelPermalink }}">Keep asking.</a><p>기록은 다음 실험의 출발점입니다.</p></div><nav aria-label="외부 채널과 구독"><a href="{{ site.Params.githubURL }}" rel="me">GitHub {{ partial "diagonal-arrow.html" . }}</a><a href="{{ site.Params.velogURL }}" rel="me">Velog {{ partial "diagonal-arrow.html" . }}</a><a href="{{ "index.xml" | relURL }}">RSS {{ partial "diagonal-arrow.html" . }}</a></nav></div><div class="footer-bottom mono"><span>© {{ now.Year }} ALCEDO</span><span>HOMELAB NOTES</span><a href="#main">BACK TO TOP ↑</a></div></footer>
+<footer class="site-footer shell">
+  <div class="footer-perch" data-kingfisher aria-hidden="true"></div>
+  <div class="footer-top">
+    <a class="footer-title" data-mark href="{{ site.Home.RelPermalink }}" aria-label="Alcedo 홈"><span data-ink="script" lang="en">Alcedo</span></a>
+    <nav aria-label="사이트와 구현 자료">
+      <a href="{{ "projects/" | relURL }}">프로젝트</a>
+      <a href="{{ "about/" | relURL }}">소개</a>
+      {{ if fileExists "static/alcedo-portfolio.pdf" }}
+      <a href="{{ "alcedo-portfolio.pdf" | relURL }}">한 장 요약 (PDF)</a>
+      {{ end }}
+      <a href="{{ site.Params.githubURL }}" rel="me" lang="en">GitHub {{ partial "diagonal-arrow.html" . }}</a>
+      <a href="{{ "index.xml" | relURL }}" lang="en">RSS {{ partial "diagonal-arrow.html" . }}</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">
+    <span>© {{ now.Year }} Alcedo</span>
+    <span>Homelab Notes</span>
+    <a href="#main">맨 위로 {{ partial "arrow.html" . }}</a>
+  </div>
+</footer>

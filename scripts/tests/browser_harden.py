@@ -109,6 +109,59 @@ def check_reader(page, base):
     expect(page).to_have_url(article)
 
 
+def check_portfolio(page, base):
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(base)
+    page.locator(".cover-links a").first.tap()
+    expect(page).to_have_url(base + "#reading")
+    cases = page.locator(".feature-link")
+    expect(cases).to_have_count(2)
+    pdf = page.locator('.portfolio-links a[href$=".pdf"]').evaluate("a => a.href")
+    response = page.request.get(pdf)
+    assert response.ok and response.body().startswith(b"%PDF-")
+    for link in cases.all():
+        link.click()
+        page.locator(".case-outcome a").click()
+        assert page.url.endswith("/#results")
+        rows = page.locator("details.experiment-case")
+        expect(rows).to_have_count(5)
+        item = rows.nth(3)
+        item.locator("summary").press("Enter")
+        expect(item.locator("samp")).to_be_visible()
+        report = page.locator('.data-links a[href$=".json"]').evaluate("a => a.href")
+        data = page.request.get(report).json()
+        assert len(data["cases"]) == rows.count()
+        page.go_back()  # remove #results
+        page.go_back()
+        expect(page).to_have_url(base + "#reading")
+
+
+def check_study(page, base):
+    page.emulate_media(reduced_motion="reduce")
+    url = base + "notes/mobile-particles/#study"
+    page.goto(url)
+    study = page.locator("density-study")
+    canvas = study.locator("canvas")
+    expect(canvas).to_be_visible()
+    study.locator("input:checked").press("ArrowRight")
+    expect(study.locator("output")).to_have_text("표본 128,000개")
+    canvas.dispatch_event("contextlost")
+    expect(study.locator("img")).to_be_visible()
+    expect(study.locator("output")).to_have_text("표본 77,205개")
+    canvas.dispatch_event("contextrestored")
+    expect(canvas).to_be_visible()
+    expect(study.locator("output")).to_have_text("표본 128,000개")
+
+    mask = study.evaluate("s => new URL(s.dataset.map, location.href).href")
+    page.route(mask, lambda route: route.abort())
+    with page.expect_event("requestfailed", predicate=lambda r: r.url == mask):
+        page.reload()
+    expect(canvas).to_be_hidden()
+    expect(study.locator("fieldset")).to_be_hidden()
+    study.locator("img").evaluate("img => img.decode()")
+    page.unroute(mask)
+
+
 def main():
     with TemporaryDirectory() as folder, ThreadingHTTPServer(
         ("127.0.0.1", 0), partial(Handler, directory=folder)
@@ -125,7 +178,7 @@ def main():
                 page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
-                for check in (check_touch, check_search, check_reader):
+                for check in (check_touch, check_search, check_reader, check_portfolio, check_study):
                     check(page, base)
                     print(check.__name__, "passed")
                 assert not errors, errors

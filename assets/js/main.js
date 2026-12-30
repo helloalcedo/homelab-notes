@@ -69,6 +69,7 @@ import { setupSearch } from './search-ui.js';
     if (!article) return;
     const scroller = article.closest('.article-reader');
     const target = scroller || window;
+    const inset = scroller ? 0 : parseFloat(getComputedStyle(root).scrollPaddingTop);
     const bar = article.querySelector('[data-reading-progress] span');
     const toc = article.querySelector('.toc');
     const details = toc?.querySelector('details');
@@ -111,7 +112,14 @@ import { setupSearch } from './search-ui.js';
       const threshold = total > 0 && offset >= total - 1 ? viewport : Math.max(96, viewport * .3);
       let active = -1;
       headings.forEach((heading, index) => {
-        if (heading && heading.getBoundingClientRect().top - top < threshold) active = index;
+        if (!heading) return;
+        const position = heading.getBoundingClientRect().top - top;
+        if (position < threshold) active = index;
+        // A jump to a section reserves the header's space. Keep the site
+        // navigation there until the visitor continues scrolling.
+        if (!scroller && Math.abs(position - inset) < 2 && heading.matches(':target')) {
+          siteHeader?.classList.remove('is-hidden');
+        }
       });
       if (active === current) return;
       links[current]?.classList.remove('is-active');
