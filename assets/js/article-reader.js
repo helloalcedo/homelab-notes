@@ -1,3 +1,4 @@
+import './density-study.js';
 import { captureArticleGlyphs } from './article-glyphs.js';
 import { failureMessage, readResource, ResourceError } from './resource.js';
 import { READER_MOTION, smoother } from './reader-motion.js';

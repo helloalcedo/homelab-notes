@@ -39,7 +39,7 @@ function ellipsoid(x, y, rx, ry, cos, sin) {
   return Math.sqrt(Math.max(0, 1 - u * u - v * v));
 }
 
-function plumage(emit, frame, map, random, count) {
+export function plumage(emit, frame, map, random, count) {
   const { n, cdf, sum } = map;
   const [bx, by, w, h] = frame.bird;
   const scale = Math.sqrt(w * h / count) * .372;
@@ -136,16 +136,27 @@ function pond(emit, frame, random) {
   }
 }
 
+// Shared by the landing and the magnified sampling study in the notes.
+export function portraitBird(w, h) {
+  const width = Math.min(w * .865, h * .465);
+  const height = Math.min(h * .438, width * 1.06);
+  return [(w - width) * .56, h * .825 - height, width, height];
+}
+
+export function sampleCount({ bird, compact, ratio }) {
+  const density = compact ? .16 * ratio ** 2 : .151 * Math.sqrt(ratio);
+  return Math.round(clamp(bird[2] * bird[3] * density, 9800, compact ? 128000 : 116000));
+}
+
 export function buildCloud(canvas, map, controls) {
   const { width, height, left, top } = canvas.getBoundingClientRect();
   const stage = document.querySelector('.composition');
   const portrait = getComputedStyle(stage).getPropertyValue('--portrait').trim() === '1';
   const box = stage.getBoundingClientRect();
   const x = box.left - left, y = box.top - top, w = box.width, h = box.height;
-  const bw = Math.min(w * .865, h * .465);
-  const bh = Math.min(h * .438, bw * 1.06);
-  const bird = portrait ? [x + (w - bw) * .56, y + h * .825 - bh, bw, bh]
-                        : [x + w * .423, y + h * .113, w * .455, h * .693];
+  const bird = portrait ? portraitBird(w, h) : [w * .423, h * .113, w * .455, h * .693];
+  bird[0] += x;
+  bird[1] += y;
   const water = portrait ? [x + w * .456, y + h * .851, Math.min(.61 * w, .36 * h), .152]
                          : [bird[0], y + h * .855, w * .396, .073];
   const compact = Math.min(width, height) <= 540;
@@ -153,8 +164,7 @@ export function buildCloud(canvas, map, controls) {
     Math.sqrt(12000000 / (width * height)), 8192 / Math.max(width, height));
   const frame = { width, height, bird, water, portrait, compact, ratio };
   // Keep each point small in physical pixels, even on a high-density phone.
-  const density = compact ? .16 * ratio ** 2 : .151 * Math.sqrt(ratio);
-  const count = Math.round(clamp(bird[2] * bird[3] * density, 9800, compact ? 128000 : 116000));
+  const count = sampleCount(frame);
   // Reserve room for the loose flecks, water and lettering alongside the bird.
   let buffer = new Float32Array(12 * (Math.ceil(count * 1.05) + 21000));
   let offset = 0;
